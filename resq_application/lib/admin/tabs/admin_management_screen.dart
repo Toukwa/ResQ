@@ -1,3 +1,4 @@
+import '../../shared/list_paging.dart';
 import '../../shared/resq_loader.dart';
 import '../../shared/incident_format.dart';
 import 'package:flutter/material.dart';
@@ -32,6 +33,9 @@ class AdminManagementScreen extends StatefulWidget {
 class _AdminManagementScreenState extends State<AdminManagementScreen> {
   late String _selectedAgency;
   String _selectedStatus = 'All Statuses';
+  int _page = 1;
+  String _pageFilters = ''; // page goes back to 1 when filters change
+  static const _perPage = 15;
   late TextEditingController _searchController;
 
   // RxDart Stream Controllers
@@ -434,7 +438,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                 decoration: BoxDecoration(
                   color: unassignedCount > 0
                       ? (ts.isDark ? const Color(0xFF7C2D12) : const Color(0xFFFFF7ED))
-                      : (ts.isDark ? const Color(0xFF374151) : const Color(0xFFF1F5F9)),
+                      : (ts.isDark ? const Color(0xFF374151) : ThemeService.instance.hoverColor),
                   borderRadius: BorderRadius.circular(10),
                   border: unassignedCount > 0 ? Border.all(color: AppColors.brand.withValues(alpha: 0.3)) : null,
                 ),
@@ -600,7 +604,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppColors.brand
-                            : (ts.isDark ? const Color(0xFF374151) : const Color(0xFFF1F5F9)),
+                            : (ts.isDark ? const Color(0xFF374151) : ThemeService.instance.hoverColor),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -721,7 +725,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
-                            color: isSelected ? AppColors.brand : (ts.isDark ? const Color(0xFF374151) : const Color(0xFFF1F5F9)),
+                            color: isSelected ? AppColors.brand : (ts.isDark ? const Color(0xFF374151) : ThemeService.instance.hoverColor),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -750,6 +754,13 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
   // ==========================================
   Widget _buildVehiclesTable(List<Map<String, dynamic>> vehicles) {
     final ts = ThemeService.instance;
+    final filters = '$_selectedAgency|$_selectedStatus|${_searchController.text}';
+    if (filters != _pageFilters) {
+      _pageFilters = filters;
+      _page = 1;
+    }
+    if (_page > pageCount(vehicles.length, _perPage)) _page = pageCount(vehicles.length, _perPage);
+    final shown = pageOf(vehicles, _page, _perPage);
 
     if (_isLoadingVehicles) {
       return const Center(child: ResqLoader(color: AppColors.brand));
@@ -767,7 +778,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
         // TABLE COLUMN HEADERS
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          color: ts.isDark ? const Color(0xFF111827) : const Color(0xFFFAFAFA),
+          color: ts.isDark ? const Color(0xFF111827) : ThemeService.instance.subtleBackground,
           child: Row(
             children: [
               Expanded(flex: 3, child: Text("PLATE NO / IDENTIFIER", style: tableHeaderStyle)),
@@ -821,9 +832,9 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                   ),
                 )
               : ListView.builder(
-                  itemCount: vehicles.length,
+                  itemCount: shown.length,
                   itemBuilder: (context, index) {
-                    final vehicle = vehicles[index];
+                    final vehicle = shown[index];
                     return Column(
                       children: [
                         _buildVehicleRow(vehicle),
@@ -832,6 +843,13 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                     );
                   },
                 ),
+        ),
+        PageBar(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+          page: _page,
+          total: vehicles.length,
+          pageSize: _perPage,
+          onPage: (p) => setState(() => _page = p),
         ),
       ],
     );

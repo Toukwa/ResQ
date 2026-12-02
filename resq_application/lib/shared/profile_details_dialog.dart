@@ -92,8 +92,8 @@ class _ProfileDetailsDialogState extends State<_ProfileDetailsDialog> {
   @override
   Widget build(BuildContext context) {
     final ts = ThemeService.instance;
-    final textDark = ts.isDark ? Colors.white : const Color(0xFF0F172A);
-    final borderGrey = ts.isDark ? const Color(0xFF374151) : const Color(0xFFE2E8F0);
+    final textDark = ts.isDark ? Colors.white : ThemeService.instance.textPrimary;
+    final borderGrey = ts.isDark ? const Color(0xFF374151) : ThemeService.instance.borderColor;
     const textGrey = Color(0xFF94A3B8);
 
     InputDecoration decor(String hint, IconData icon) => InputDecoration(
@@ -116,7 +116,7 @@ class _ProfileDetailsDialogState extends State<_ProfileDetailsDialog> {
         );
 
     return AlertDialog(
-      backgroundColor: ts.isDark ? const Color(0xFF1F2937) : Colors.white,
+      backgroundColor: ts.isDark ? const Color(0xFF1F2937) : ThemeService.instance.cardBackground,
       surfaceTintColor: Colors.transparent,
       titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
       contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
@@ -152,7 +152,7 @@ class _ProfileDetailsDialogState extends State<_ProfileDetailsDialog> {
               style: TextStyle(
                 fontSize: 13,
                 height: 1.4,
-                color: ts.isDark ? Colors.grey.shade300 : const Color(0xFF475569),
+                color: ts.isDark ? Colors.grey.shade300 : ThemeService.instance.textSecondary,
               ),
             ),
             const SizedBox(height: 20),
@@ -164,7 +164,7 @@ class _ProfileDetailsDialogState extends State<_ProfileDetailsDialog> {
                 decoration: (hint) => decor(hint, Icons.cake_outlined)
                     .copyWith(prefixIcon: null, contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12)),
                 textStyle: TextStyle(fontSize: 14, color: textDark),
-                menuColor: ts.isDark ? const Color(0xFF1F2937) : Colors.white,
+                menuColor: ts.isDark ? const Color(0xFF1F2937) : ThemeService.instance.cardBackground,
               ),
               const SizedBox(height: 16),
               label('Barangay'),

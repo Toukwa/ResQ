@@ -334,7 +334,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: ThemeService.instance.isDark ? ThemeService.instance.inputBackground : const Color(0xFFF9FAFB),
+              color: ThemeService.instance.isDark ? ThemeService.instance.inputBackground : ThemeService.instance.subtleBackground,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: ThemeService.instance.borderColor),
             ),
@@ -679,8 +679,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? (ts.isDark ? const Color(0xFF431407) : Colors.white)
-              : (ts.isDark ? ts.inputBackground : const Color(0xFFF9FAFB)),
+              ? (ts.isDark ? const Color(0xFF431407) : ThemeService.instance.cardBackground)
+              : (ts.isDark ? ts.inputBackground : ThemeService.instance.subtleBackground),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected ? activeColor.withValues(alpha: 0.8) : ts.borderColor,

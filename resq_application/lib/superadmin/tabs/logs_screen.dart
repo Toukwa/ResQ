@@ -868,7 +868,7 @@ class _LogsScreenState extends State<LogsScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: isSelected ? AppColors.brand : (ts.isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9)),
+                                  color: isSelected ? AppColors.brand : (ts.isDark ? const Color(0xFF334155) : ThemeService.instance.hoverColor),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(

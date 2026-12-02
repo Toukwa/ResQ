@@ -1,7 +1,8 @@
+import 'place_label.dart';
+import 'place_lookup.dart';
+import 'nearby_landmarks_card.dart';
 import 'resq_loader.dart';
 import 'package:flutter/material.dart';
-import 'display_settings.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -191,6 +192,25 @@ class _IncidentDetailsDialogState extends State<_IncidentDetailsDialog> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   NotSureIncidentCard(incident: inc, onChosen: _load),
+                  // EOC view of a confidential report: say why details are missing
+                  if (inc['confidentialNote'] != null)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF7C3AED).withValues(alpha: ts.isDark ? 0.2 : 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF7C3AED).withValues(alpha: 0.4)),
+                      ),
+                      child: Row(children: [
+                        const Icon(Icons.lock_rounded, color: Color(0xFF7C3AED), size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text('${inc['confidentialNote']}',
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ts.textPrimary)),
+                        ),
+                      ]),
+                    ),
                   if (wide)
                     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: left)),
@@ -393,33 +413,19 @@ class _IncidentDetailsDialogState extends State<_IncidentDetailsDialog> {
       if (lat == null || lng == null)
         Text('No location recorded', style: TextStyle(fontSize: 12, color: ts.textSecondary))
       else ...[
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: SizedBox(
-            height: 190,
-            child: FlutterMap(
-              options: MapOptions(
-                initialCenter: LatLng(lat, lng),
-                initialZoom: 16,
-                interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.example.resq',
-                  tileBuilder: DisplaySettings.mapTileBuilder,
-                ),
-                MarkerLayer(markers: [
-                  Marker(
-                    point: LatLng(lat, lng),
-                    width: 60,
-                    height: 60,
-                    child: IncidentRingMarker(icon: style['icon'] as IconData, color: color),
-                  ),
-                ]),
-              ],
-            ),
-          ),
+        // Barangay, street and nearest landmark, looked up from the reported spot
+        PlaceLabel(
+          inc,
+          showStreet: true,
+          maxLines: 2,
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ts.textPrimary),
+        ),
+        const SizedBox(height: 10),
+        NearbyLandmarksCard(
+          point: LatLng(lat, lng),
+          info: PlaceLookup.at(lat, lng),
+          mapHeight: 190,
+          incidentMarker: IncidentRingMarker(icon: style['icon'] as IconData, color: color),
         ),
         const SizedBox(height: 10),
         _chip(Icons.my_location_rounded, '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}', ts.textSecondary,

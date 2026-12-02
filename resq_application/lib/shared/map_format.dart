@@ -63,6 +63,8 @@ String formatRequestId(Map<String, dynamic> item) {
 }
 
 String locationLabel(Map<String, dynamic> item) {
+  final brgy = '${item['barangay'] ?? item['Barangay'] ?? ''}'.trim();
+  if (brgy.isNotEmpty) return 'Brgy. $brgy, Iriga City';
   if (item['addressLabel'] != null && item['addressLabel'].toString().isNotEmpty) {
     return item['addressLabel'].toString();
   }

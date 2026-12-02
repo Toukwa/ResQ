@@ -1,3 +1,4 @@
+import 'confidential.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -275,9 +276,9 @@ class AdminData {
     final start = DateTime(day.year, day.month, day.day);
     final end = start.add(const Duration(days: 1)).subtract(const Duration(milliseconds: 1));
     final allRows = await logs(from: start, to: end);
-    final incidents = {
-      for (final i in IncidentData.rows(await Rtdb.get('incidents'))) '${i['Req_ID']}': i,
-    };
+    final incidentRows = IncidentData.rows(await Rtdb.get('incidents'));
+    await Confidential.fillIn(incidentRows); // an agency's own confidential details; never the EOC's
+    final incidents = {for (final i in incidentRows) '${i['Req_ID']}': i};
     final dept = IncidentData.normalizeDepartment(department);
     final superAdmin = dept == 'ALL';
 

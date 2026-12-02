@@ -1,3 +1,5 @@
+import '../../services/confidential.dart';
+import '../../services/incident_data.dart' show IncidentData;
 import '../../shared/resq_loader.dart';
 import '../../shared/resq_dialog.dart';
 import 'dart:async';
@@ -156,6 +158,7 @@ class _AdminSettingsTabState extends State<AdminSettingsTab> {
           _userEmail = email;
           _userInitials = initials;
         });
+        _loadSharing();
       }
     } catch (e) {
       debugPrint('Error loading admin profile: $e');
@@ -341,7 +344,7 @@ class _AdminSettingsTabState extends State<AdminSettingsTab> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: ThemeService.instance.isDark ? ThemeService.instance.inputBackground : const Color(0xFFF9FAFB),
+              color: ThemeService.instance.isDark ? ThemeService.instance.inputBackground : ThemeService.instance.subtleBackground,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: ThemeService.instance.borderColor),
             ),
@@ -771,8 +774,8 @@ class _AdminSettingsTabState extends State<AdminSettingsTab> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? (ts.isDark ? const Color(0xFF431407) : Colors.white)
-              : (ts.isDark ? ts.inputBackground : const Color(0xFFF9FAFB)),
+              ? (ts.isDark ? const Color(0xFF431407) : ThemeService.instance.cardBackground)
+              : (ts.isDark ? ts.inputBackground : ThemeService.instance.subtleBackground),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected ? activeColor.withValues(alpha: 0.8) : ts.borderColor,
@@ -943,9 +946,72 @@ class _AdminSettingsTabState extends State<AdminSettingsTab> {
     return list;
   }
   // --- ACCOUNT SECURITY ---
+  // --- Incident sharing with the EOC (per agency, saved for the whole agency) ---
+  bool _shareWithEoc = true;
+  bool _sharingBusy = false;
+  String get _agency => IncidentData.normalizeDepartment(_userDepartment);
+
+  Future<void> _loadSharing() async {
+    if (_agency == 'ALL') return;
+    try {
+      final locked = await Confidential.isOn(_agency);
+      if (mounted) setState(() => _shareWithEoc = !locked);
+    } catch (_) {}
+  }
+
+  Future<void> _setSharing(bool share) async {
+    if (share == false) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Stop sharing incident details?'),
+          content: Text(
+            'New reports for $_agency will keep the reporter, phone number, notes, photos and voice message '
+            'only with $_agency. The EOC will still see the type, status, time, location and units sent, '
+            'but not the details, including in logs and analytics.\n\nReports already sent are not changed.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Stop sharing')),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    setState(() {
+      _sharingBusy = true;
+      _shareWithEoc = share;
+    });
+    try {
+      await Confidential.set(_agency, !share);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _shareWithEoc = !share);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save. Check your connection.')));
+      }
+    }
+    if (mounted) setState(() => _sharingBusy = false);
+  }
+
   List<Widget> _buildSecurityContent() {
     const activeColor = Color(0xFF0066FF);
     final list = <Widget>[];
+    if (_agency != 'ALL' && _matchesSearch('Share Incident Details with EOC', 'confidential privacy reports')) {
+      list.add(
+        _buildSwitchRow(
+          Icons.visibility_outlined,
+          'Share Incident Details with EOC',
+          _shareWithEoc
+              ? 'On: the EOC sees full details of $_agency reports'
+              : 'Off: the EOC sees only type, status, time, location and units',
+          _shareWithEoc,
+          (v) {
+            if (!_sharingBusy) _setSharing(v);
+          },
+          activeColor,
+        ),
+      );
+    }
     // The email login code is always on for agency admins (only the EOC may change its own)
     if (_matchesSearch('Session Timeout', 'Auto-lock after inactivity')) {
       if (list.isNotEmpty) list.add(const SizedBox(height: 10));

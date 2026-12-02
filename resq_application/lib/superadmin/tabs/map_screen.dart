@@ -1,3 +1,7 @@
+import '../../shared/place_label.dart';
+import '../../shared/list_paging.dart';
+import 'package:resq_application/shared/incident_pager.dart';
+import 'package:resq_application/shared/edge_marker_layer.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../shared/closed_reports_tabs.dart';
@@ -32,6 +36,7 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   final MapController _mapController = MapController();
   List<dynamic> _incidents = [];
+  bool _loaded = false; // first load done (pager ignores the starting list)
   List<dynamic> _vehicles = [];
   double _mapZoom = 15.0;
   int _currentIncidentIndex = 0;
@@ -141,14 +146,13 @@ class _MapScreenState extends State<MapScreen> {
       final vehicles = await AdminService.getAllVehicles();
 
       if (mounted) {
-        final focus = DisplaySettings.newIncidentPosition(_incidents, incidents ?? []);
         setState(() {
+          _loaded = true;
           _incidents = incidents ?? [];
           _vehicles = (vehicles ?? [])
               .where((v) => v['latitude'] != null && v['longitude'] != null && isAssignedVehicle(v))
               .toList();
         });
-        if (focus != null) _mapController.move(focus, 16.5);
       }
     } catch (e) {
       // If API fails, clear loading state with empty lists
@@ -194,6 +198,9 @@ class _MapScreenState extends State<MapScreen> {
   /// Active Incidents filter (by status) and Unit Positions filter (by agency).
   String _incidentStatusFilter = 'All';
   String _unitAgencyFilter = 'All';
+  int _incidentPage = 1;
+  int _unitPage = 1;
+  static const _sidePerPage = 8; // side lists page instead of scrolling forever
   static const _statusFilters = ['All', 'Pending', 'Accepted', 'En Route', 'Arrived'];
   static const _agencyFilters = ['All', 'BFP', 'PNP', 'CDRRMO'];
 
@@ -203,6 +210,18 @@ class _MapScreenState extends State<MapScreen> {
   List<dynamic> get _shownIncidents => _incidentStatusFilter == 'All'
       ? _activeIncidents
       : _activeIncidents.where((i) => mapStatusKey(i) == _incidentStatusFilter).toList();
+
+  List<dynamic> get _pagedIncidents {
+    final all = _shownIncidents;
+    if (_incidentPage > pageCount(all.length, _sidePerPage)) _incidentPage = pageCount(all.length, _sidePerPage);
+    return pageOf(all, _incidentPage, _sidePerPage);
+  }
+
+  List<dynamic> get _pagedUnits {
+    final all = _shownUnits;
+    if (_unitPage > pageCount(all.length, _sidePerPage)) _unitPage = pageCount(all.length, _sidePerPage);
+    return pageOf(all, _unitPage, _sidePerPage);
+  }
 
   List<dynamic> get _shownUnits =>
       _unitAgencyFilter == 'All' ? _vehicles : _vehicles.where((v) => unitMatchesFilter(v, _unitAgencyFilter)).toList();
@@ -248,11 +267,7 @@ class _MapScreenState extends State<MapScreen> {
                         ],
                         Text(
                           '$o ${count(o)}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: on ? c : ts.textSecondary,
-                          ),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: on ? c : ts.textSecondary),
                         ),
                       ],
                     ),
@@ -347,7 +362,7 @@ class _MapScreenState extends State<MapScreen> {
                                             tileBuilder: DisplaySettings.mapTileBuilder,
                                             tileProvider: CancellableNetworkTileProvider(),
                                           ),
-                                          MarkerLayer(
+                                          EdgeMarkerLayer(
                                             markers: _incidents
                                                 .where(IncidentData.showOnMap)
                                                 .map((incident) {
@@ -414,6 +429,19 @@ class _MapScreenState extends State<MapScreen> {
                                     ),
                                   ),
 
+                                  // Step through incidents; jumps to new reports
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 16,
+                                    child: Center(
+                                      child: IncidentPager(
+                                        incidents: _incidents.where(IncidentData.showOnMap).toList(),
+                                        mapController: _mapController,
+                                        loaded: _loaded,
+                                      ),
+                                    ),
+                                  ),
                                   // Map Floating Control Tools
                                   Positioned(
                                     top: 16,
@@ -560,7 +588,10 @@ class _MapScreenState extends State<MapScreen> {
                                                 _filterPills(
                                                   options: _statusFilters,
                                                   selected: _incidentStatusFilter,
-                                                  onSelect: (v) => setState(() => _incidentStatusFilter = v),
+                                                  onSelect: (v) => setState(() {
+                                                    _incidentStatusFilter = v;
+                                                    _incidentPage = 1;
+                                                  }),
                                                   count: (v) => v == 'All'
                                                       ? _activeIncidents.length
                                                       : _activeIncidents.where((i) => mapStatusKey(i) == v).length,
@@ -578,16 +609,15 @@ class _MapScreenState extends State<MapScreen> {
                                                   constraints: const BoxConstraints(maxHeight: 320),
                                                   child: ListView.builder(
                                                     shrinkWrap: true,
-                                                    itemCount: _shownIncidents.length,
+                                                    itemCount: _pagedIncidents.length,
                                                     itemBuilder: (context, index) {
-                                                      final incident = _shownIncidents[index];
+                                                      final incident = _pagedIncidents[index];
                                                       final type = formatEmergencyTypeLabel(
                                                         incident['type']?.toString() ??
                                                             incident['incType']?.toString() ??
                                                             'General',
                                                         incident: incident,
                                                       );
-                                                      final location = locationLabel(incident);
                                                       final status = formatStatus(
                                                         incident['status']?.toString() ??
                                                             incident['reqStatus']?.toString() ??
@@ -690,9 +720,8 @@ class _MapScreenState extends State<MapScreen> {
                                                                                 color: ts.textPrimary,
                                                                               ),
                                                                             ),
-                                                                            Text(
-                                                                              location,
-                                                                              overflow: TextOverflow.ellipsis,
+                                                                            PlaceLabel(
+                                                                              incident,
                                                                               maxLines: 1,
                                                                               style: TextStyle(
                                                                                 fontSize: 10,
@@ -731,6 +760,14 @@ class _MapScreenState extends State<MapScreen> {
                                                       );
                                                     },
                                                   ),
+                                                ),
+                                                PageBar(
+                                                  compact: true,
+                                                  padding: const EdgeInsets.only(top: 6),
+                                                  page: _incidentPage,
+                                                  total: _shownIncidents.length,
+                                                  pageSize: _sidePerPage,
+                                                  onPage: (p) => setState(() => _incidentPage = p),
                                                 ),
                                               ],
                                             ),
@@ -779,12 +816,14 @@ class _MapScreenState extends State<MapScreen> {
                                                 _filterPills(
                                                   options: _agencyFilters,
                                                   selected: _unitAgencyFilter,
-                                                  onSelect: (v) => setState(() => _unitAgencyFilter = v),
+                                                  onSelect: (v) => setState(() {
+                                                    _unitAgencyFilter = v;
+                                                    _unitPage = 1;
+                                                  }),
                                                   count: (v) => v == 'All'
                                                       ? _vehicles.length
                                                       : _vehicles.where((u) => unitMatchesFilter(u, v)).length,
-                                                  colorOf: (v) =>
-                                                      v == 'All' ? AppColors.brand : _unitFilterColor(v),
+                                                  colorOf: (v) => v == 'All' ? AppColors.brand : _unitFilterColor(v),
                                                   iconOf: (v) => v == 'All' ? null : _unitFilterIcon(v),
                                                 ),
                                                 const SizedBox(height: 12),
@@ -793,9 +832,9 @@ class _MapScreenState extends State<MapScreen> {
                                                   constraints: const BoxConstraints(maxHeight: 320),
                                                   child: ListView.builder(
                                                     shrinkWrap: true,
-                                                    itemCount: _shownUnits.length,
+                                                    itemCount: _pagedUnits.length,
                                                     itemBuilder: (context, index) {
-                                                      final vehicle = _shownUnits[index];
+                                                      final vehicle = _pagedUnits[index];
                                                       final unitCode = vehicle['plate_no']?.toString() ?? 'Unknown';
                                                       final vehicleType =
                                                           vehicle['vehicle_type']?.toString() ?? 'Unknown';
@@ -940,6 +979,14 @@ class _MapScreenState extends State<MapScreen> {
                                                     },
                                                   ),
                                                 ),
+                                                PageBar(
+                                                  compact: true,
+                                                  padding: const EdgeInsets.only(top: 6),
+                                                  page: _unitPage,
+                                                  total: _shownUnits.length,
+                                                  pageSize: _sidePerPage,
+                                                  onPage: (p) => setState(() => _unitPage = p),
+                                                ),
                                               ],
                                             ),
                                           ),
@@ -992,7 +1039,8 @@ class _MapScreenState extends State<MapScreen> {
     final latest = isIncident
         ? data
         : Map<String, dynamic>.from(
-            _vehicles.firstWhere((v) => '${v['vehicle_ID']}' == '${data['vehicle_ID']}', orElse: () => data) as Map);
+            _vehicles.firstWhere((v) => '${v['vehicle_ID']}' == '${data['vehicle_ID']}', orElse: () => data) as Map,
+          );
     final vStatus = vehicleStatus(latest);
     final vColor = vehicleBadgeColor(vStatus);
 
@@ -1053,7 +1101,9 @@ class _MapScreenState extends State<MapScreen> {
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
-              isIncident ? formatStatus(data['status']?.toString() ?? data['reqStatus']?.toString() ?? 'Unknown') : vStatus,
+              isIncident
+                  ? formatStatus(data['status']?.toString() ?? data['reqStatus']?.toString() ?? 'Unknown')
+                  : vStatus,
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
@@ -1077,7 +1127,7 @@ class _MapScreenState extends State<MapScreen> {
               ts: ts,
             ),
             _buildDetailRow("Involved Depts", involvedDepartmentsOf(data).join(' • '), isBoldValue: true, ts: ts),
-            _buildDetailRow("Location", locationLabel(data), ts: ts),
+            _buildDetailRow("Location", locationLabel(data), ts: ts, place: data),
             _buildDetailRow("Reported", formatMapTime(data['SOS_timeStamp'] ?? data['rawTimestamp']), ts: ts),
             _buildDetailRow("Assigned", assignedVehicleLabel(data), isBoldValue: true, ts: ts),
             const SizedBox(height: 12),
@@ -1108,7 +1158,7 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget _buildDetailRow(String label, String value, {Color? valueColor, bool isBoldValue = false, ThemeService? ts}) {
+  Widget _buildDetailRow(String label, String value, {Color? valueColor, bool isBoldValue = false, ThemeService? ts, Map? place}) {
     final themeService = ts ?? ThemeService.instance;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6.0),
@@ -1121,6 +1171,15 @@ class _MapScreenState extends State<MapScreen> {
             child: Text(label, style: TextStyle(fontSize: 11, color: themeService.textSecondary)),
           ),
           const SizedBox(width: 8),
+          if (place != null)
+            // Barangay, city and nearest landmark, filled in once looked up
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: PlaceLabel(place, maxLines: 3, style: TextStyle(fontSize: 11, color: themeService.textPrimary)),
+              ),
+            )
+          else
           Expanded(
             child: Text(
               value,
@@ -1141,7 +1200,11 @@ class _MapScreenState extends State<MapScreen> {
 
   Widget _buildCancelledRequestsColumn() {
     final tab = _bottomTabFilter;
-    final list = tab == 'Invalid' ? _invalidIncidents : tab == 'Declined' ? _cancelledIncidents : _completedIncidents;
+    final list = tab == 'Invalid'
+        ? _invalidIncidents
+        : tab == 'Declined'
+        ? _cancelledIncidents
+        : _completedIncidents;
     final ts = ThemeService.instance;
     final containerBg = ClosedReportsTabs.panel(tab).bg;
     final containerBorder = ClosedReportsTabs.panel(tab).border;
@@ -1156,11 +1219,7 @@ class _MapScreenState extends State<MapScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClosedReportsHeader(
-            selected: tab,
-            count: list.length,
-            onSelect: (t) => setState(() => _bottomTabFilter = t),
-          ),
+          ClosedReportsHeader(selected: tab, count: list.length, onSelect: (t) => setState(() => _bottomTabFilter = t)),
           const SizedBox(height: 8),
           list.isEmpty
               ? Padding(
@@ -1170,7 +1229,7 @@ class _MapScreenState extends State<MapScreen> {
                       ClosedReportsTabs.emptyText(tab),
                       style: TextStyle(
                         fontSize: 11,
-                        color: ts.isDark ? const Color(0xFF64748B) : const Color(0xFFA0A0A0),
+                        color: ts.isDark ? const Color(0xFF64748B) : ThemeService.instance.textMuted,
                       ),
                     ),
                   ),
@@ -1221,9 +1280,9 @@ class _MapScreenState extends State<MapScreen> {
         ? (ts.isDark ? const Color(0xFF14532D) : const Color(0xFFF0FDF4))
         : (ts.isDark ? const Color(0xFF5F1D24) : const Color(0xFFFFF0F0));
 
-    final cardBg = isSelected ? selBgColor : (ts.isDark ? const Color(0xFF1E293B) : Colors.white);
+    final cardBg = isSelected ? selBgColor : (ts.isDark ? const Color(0xFF1E293B) : ThemeService.instance.cardBackground);
 
-    final cardBorder = isSelected ? primaryColor : (ts.isDark ? const Color(0xFF334155) : const Color(0xFFEEEEEE));
+    final cardBorder = isSelected ? primaryColor : (ts.isDark ? const Color(0xFF334155) : ThemeService.instance.borderColor);
 
     return InkWell(
       onTap: () {
@@ -1290,14 +1349,14 @@ class _MapScreenState extends State<MapScreen> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: ts.isDark ? Colors.white : const Color(0xFF212121),
+                color: ts.isDark ? Colors.white : ThemeService.instance.textPrimary,
               ),
             ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 type,
-                style: TextStyle(fontSize: 11, color: ts.isDark ? const Color(0xFFCBD5E1) : const Color(0xFF757575)),
+                style: TextStyle(fontSize: 11, color: ts.isDark ? const Color(0xFFCBD5E1) : ThemeService.instance.textSecondary),
                 overflow: TextOverflow.ellipsis,
               ),
             ),

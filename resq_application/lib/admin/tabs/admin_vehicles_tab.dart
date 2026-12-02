@@ -1,3 +1,7 @@
+import '../../shared/place_label.dart';
+import '../../shared/place_lookup.dart';
+import '../../shared/nearby_landmarks_card.dart';
+import '../../shared/list_paging.dart';
 import '../../shared/resq_loader.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -63,6 +67,9 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
   final _overdueAlarm = OverdueAlarm();
   String _bottomTabFilter = 'Declined';
   String _selectedQueueFilter = 'All';
+  String _unitFilter = 'All'; // Available Units chips
+  int _closedPage = 1; // closed reports panel
+  static const _closedPerPage = 6;
 
   io.Socket? _socket;
   final PublishSubject<void> _debounce = PublishSubject<void>();
@@ -305,7 +312,7 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
       if (query.isNotEmpty) {
         final idStr = _formatReqIdStr(req).toLowerCase();
         final typeStr = (req['Emergency_Type'] ?? req['type'] ?? req['incType'] ?? '').toString().toLowerCase();
-        final locStr = (req['Barangay'] ?? req['location'] ?? req['location_name'] ?? '').toString().toLowerCase();
+        final locStr = (req['Barangay'] ?? req['barangay'] ?? req['location'] ?? req['location_name'] ?? '').toString().toLowerCase();
         final nameStr = (req['Citizen_Name'] ?? req['reportedBy'] ?? req['residentName'] ?? '').toString().toLowerCase();
         final descStr = (req['Description'] ?? req['description'] ?? '').toString().toLowerCase();
 
@@ -333,7 +340,7 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
       if (query.isNotEmpty) {
         final idStr = _formatReqIdStr(req).toLowerCase();
         final typeStr = (req['Emergency_Type'] ?? req['type'] ?? req['incType'] ?? '').toString().toLowerCase();
-        final locStr = (req['Barangay'] ?? req['location'] ?? '').toString().toLowerCase();
+        final locStr = (req['Barangay'] ?? req['barangay'] ?? req['location'] ?? '').toString().toLowerCase();
 
         return idStr.contains(query) || typeStr.contains(query) || locStr.contains(query);
       }
@@ -356,7 +363,7 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
       if (query.isNotEmpty) {
         final idStr = _formatReqIdStr(req).toLowerCase();
         final typeStr = (req['Emergency_Type'] ?? req['type'] ?? req['incType'] ?? '').toString().toLowerCase();
-        final locStr = (req['Barangay'] ?? req['location'] ?? '').toString().toLowerCase();
+        final locStr = (req['Barangay'] ?? req['barangay'] ?? req['location'] ?? '').toString().toLowerCase();
 
         return idStr.contains(query) || typeStr.contains(query) || locStr.contains(query);
       }
@@ -378,7 +385,7 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
       if (query.isNotEmpty) {
         final idStr = _formatReqIdStr(req).toLowerCase();
         final typeStr = (req['Emergency_Type'] ?? req['type'] ?? req['incType'] ?? '').toString().toLowerCase();
-        final locStr = (req['Barangay'] ?? req['location'] ?? '').toString().toLowerCase();
+        final locStr = (req['Barangay'] ?? req['barangay'] ?? req['location'] ?? '').toString().toLowerCase();
 
         return idStr.contains(query) || typeStr.contains(query) || locStr.contains(query);
       }
@@ -858,7 +865,7 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
           Container(
             height: 36,
             decoration: BoxDecoration(
-              color: ts.isDark ? const Color(0xFF1E293B) : const Color(0xFFF5F6F8),
+              color: ts.isDark ? const Color(0xFF1E293B) : ThemeService.instance.inputBackground,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: ts.isDark ? const Color(0xFF334155) : Colors.transparent),
             ),
@@ -868,8 +875,8 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
               style: TextStyle(fontSize: 12, color: ts.isDark ? Colors.white : Colors.black87),
               decoration: InputDecoration(
                 hintText: 'Search requests...',
-                hintStyle: TextStyle(fontSize: 12, color: ts.isDark ? const Color(0xFF64748B) : const Color(0xFFA0A0A0)),
-                prefixIcon: Icon(Icons.search, size: 18, color: ts.isDark ? const Color(0xFF64748B) : const Color(0xFFA0A0A0)),
+                hintStyle: TextStyle(fontSize: 12, color: ts.isDark ? const Color(0xFF64748B) : ThemeService.instance.textMuted),
+                prefixIcon: Icon(Icons.search, size: 18, color: ts.isDark ? const Color(0xFF64748B) : ThemeService.instance.textMuted),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 8),
               ),
@@ -910,6 +917,8 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
     final list = tab == 'Invalid' ? _invalidIncidentsForDept : tab == 'Declined' ? _cancelledIncidentsForDept : _completedIncidentsForDept;
     final containerBg = ClosedReportsTabs.panel(tab).bg;
     final containerBorder = ClosedReportsTabs.panel(tab).border;
+    if (_closedPage > pageCount(list.length, _closedPerPage)) _closedPage = pageCount(list.length, _closedPerPage);
+    final shown = pageOf(list, _closedPage, _closedPerPage);
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -924,7 +933,10 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
           ClosedReportsHeader(
             selected: tab,
             count: list.length,
-            onSelect: (t) => setState(() => _bottomTabFilter = t),
+            onSelect: (t) => setState(() {
+              _bottomTabFilter = t;
+              _closedPage = 1;
+            }),
           ),
           const SizedBox(height: 8),
           Expanded(
@@ -936,15 +948,23 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                     ),
                   )
                 : ListView.separated(
-                    itemCount: list.length,
+                    itemCount: shown.length,
                     separatorBuilder: (context, index) => const SizedBox(height: 6),
                     itemBuilder: (context, index) {
-                      final req = list[index];
+                      final req = shown[index];
                       final reqId = _getReqId(req);
                       final isSelected = reqId == _selectedRequestId;
                       return _buildCancelledCard(req, isSelected);
                     },
                   ),
+          ),
+          PageBar(
+            compact: true,
+            padding: const EdgeInsets.only(top: 4),
+            page: _closedPage,
+            total: list.length,
+            pageSize: _closedPerPage,
+            onPage: (p) => setState(() => _closedPage = p),
           ),
         ],
       ),
@@ -975,11 +995,11 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
 
     final cardBg = isSelected
         ? selBgColor
-        : (ts.isDark ? const Color(0xFF1E293B) : Colors.white);
+        : (ts.isDark ? const Color(0xFF1E293B) : ThemeService.instance.cardBackground);
 
     final cardBorder = isSelected
         ? primaryColor
-        : (ts.isDark ? const Color(0xFF334155) : const Color(0xFFEEEEEE));
+        : (ts.isDark ? const Color(0xFF334155) : ThemeService.instance.borderColor);
 
     return InkWell(
       onTap: () => _selectRequest(req),
@@ -1001,14 +1021,14 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: ts.isDark ? Colors.white : const Color(0xFF212121),
+                color: ts.isDark ? Colors.white : ThemeService.instance.textPrimary,
               ),
             ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 type,
-                style: TextStyle(fontSize: 11, color: ts.isDark ? const Color(0xFFCBD5E1) : const Color(0xFF757575)),
+                style: TextStyle(fontSize: 11, color: ts.isDark ? const Color(0xFFCBD5E1) : ThemeService.instance.textSecondary),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1038,7 +1058,6 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
   Widget _buildRequestQueueCard(Map<String, dynamic> req, bool isSelected) {
     final reqIdStr = _formatReqIdStr(req);
     final type = (req['Emergency_Type'] ?? req['type'] ?? req['incType'] ?? 'Emergency').toString();
-    final location = (req['Barangay'] ?? req['location'] ?? req['location_name'] ?? 'Iriga City').toString();
     final timeStr = _formatTime(req);
     final status = IncidentData.statusFor(req, widget.department, 'Pending');
     final ts = ThemeService.instance;
@@ -1052,7 +1071,7 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
         : (ts.isDark ? const Color(0xFF1E293B) : const Color(0xFFFBFBFB));
     final cardBorder = isSelected
         ? AppColors.brand
-        : (ts.isDark ? const Color(0xFF334155) : const Color(0xFFEEEEEE));
+        : (ts.isDark ? const Color(0xFF334155) : ThemeService.instance.borderColor);
 
     return InkWell(
       onTap: () => _selectRequest(req),
@@ -1080,7 +1099,7 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: ts.isDark ? Colors.white : const Color(0xFF212121),
+                    color: ts.isDark ? Colors.white : ThemeService.instance.textPrimary,
                   ),
                 ),
                 if (req['fromGuest'] == true) ...[
@@ -1112,16 +1131,15 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: ts.isDark ? Colors.white : const Color(0xFF212121),
+                color: ts.isDark ? Colors.white : ThemeService.instance.textPrimary,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            Text(
-              location,
-              style: TextStyle(fontSize: 11, color: ts.isDark ? Colors.grey.shade400 : const Color(0xFF757575)),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            // Barangay and city (looked up when not saved), then the nearest landmark
+            PlaceLabel(
+              req,
+              style: TextStyle(fontSize: 11, color: ts.isDark ? Colors.grey.shade400 : ThemeService.instance.textSecondary),
             ),
             const SizedBox(height: 8),
             Row(
@@ -1130,7 +1148,7 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                 Expanded(
                   child: Text(
                     timeStr,
-                    style: TextStyle(fontSize: 10, color: ts.isDark ? Colors.grey.shade500 : const Color(0xFF9E9E9E)),
+                    style: TextStyle(fontSize: 10, color: ts.isDark ? Colors.grey.shade500 : ThemeService.instance.textMuted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1453,9 +1471,13 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
     final reqIdNum = _getReqId(req);
     final reqIdStr = _formatReqIdStr(req);
     final type = (req['Emergency_Type'] ?? req['type'] ?? req['incType'] ?? 'Emergency').toString();
-    final location = (req['Barangay'] ?? req['location'] ?? req['location_name'] ?? 'Iriga City').toString();
-    final street = (req['Street'] ?? req['street'] ?? 'Main Road').toString();
-    final landmark = (req['Landmark'] ?? req['landmark'] ?? 'Near Plaza').toString();
+    final savedStreet = '${req['Street'] ?? req['street'] ?? ''}'.trim();
+    final savedLandmark = '${req['Landmark'] ?? req['landmark'] ?? ''}'.trim();
+    final lat = double.tryParse('${req['latitude'] ?? req['Latitude']}');
+    final lng = double.tryParse('${req['longitude'] ?? req['Longitude']}');
+    // Barangay, street and nearby places looked up from the reported spot (once per incident)
+    final Future<PlaceInfo> place =
+        lat != null && lng != null ? PlaceLookup.at(lat, lng) : Future.value(const PlaceInfo());
     final source = (req['Source'] ?? req['source'] ?? req['report_source'] ?? 'Mobile App').toString();
     final reportedBy = (req['Citizen_Name'] ?? req['reportedBy'] ?? req['residentName'] ?? req['userName'] ?? 'Citizen Resident').toString();
     final timeStr = _formatTime(req);
@@ -1520,7 +1542,7 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: ts.isDark ? Colors.white : const Color(0xFF212121),
+                      color: ts.isDark ? Colors.white : ThemeService.instance.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -1624,15 +1646,25 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                     if (duplicates.isNotEmpty) _buildDuplicateNotice(req, reqIdNum, duplicates, ts),
                   Row(
                     children: [
-                      Expanded(child: _buildDetailBox('Barangay', location)),
+                      Expanded(
+                        child: _placeBox(place, 'Barangay / City', '', (p) => PlaceLabel.text(req, p, showLandmark: false), 'Iriga City (barangay unknown)'),
+                      ),
                       const SizedBox(width: 12),
-                      Expanded(child: _buildDetailBox('Street', street)),
+                      Expanded(child: _placeBox(place, 'Street', savedStreet, (p) => p.street, 'Unnamed road')),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Expanded(child: _buildDetailBox('Landmark', landmark)),
+                      Expanded(
+                        child: _placeBox(
+                          place,
+                          'Nearest Landmark',
+                          savedLandmark,
+                          (p) => p.landmarks.isEmpty ? null : p.landmarks.first.summary,
+                          'None found nearby',
+                        ),
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: _buildDetailBox(
@@ -1643,6 +1675,10 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                       ),
                     ],
                   ),
+                  if (lat != null && lng != null) ...[
+                    const SizedBox(height: 12),
+                    NearbyLandmarksCard(key: ValueKey('landmarks-$reqIdNum'), point: LatLng(lat, lng), info: place),
+                  ],
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -1658,9 +1694,9 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: ts.isDark ? const Color(0xFF1E293B) : const Color(0xFFF9FAFB),
+                      color: ts.isDark ? const Color(0xFF1E293B) : ThemeService.instance.subtleBackground,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: ts.isDark ? const Color(0xFF334155) : const Color(0xFFEEEEEE)),
+                      border: Border.all(color: ts.isDark ? const Color(0xFF334155) : ThemeService.instance.borderColor),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1669,7 +1705,7 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                           'Additional Notes',
                           style: TextStyle(
                             fontSize: 11,
-                            color: ts.isDark ? Colors.grey.shade400 : const Color(0xFF9E9E9E),
+                            color: ts.isDark ? Colors.grey.shade400 : ThemeService.instance.textMuted,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -1773,7 +1809,7 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                       backgroundColor: AppColors.brand,
                       foregroundColor: Colors.white,
                       disabledBackgroundColor: ts.isDark ? const Color(0xFF1E293B) : Colors.grey.shade200,
-                      disabledForegroundColor: ts.isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      disabledForegroundColor: ts.isDark ? const Color(0xFF94A3B8) : ThemeService.instance.textSecondary,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -1931,21 +1967,33 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
     );
   }
 
+  /// Detail box filled from the saved value, or else from the place lookup.
+  Widget _placeBox(Future<PlaceInfo> place, String label, String saved, String? Function(PlaceInfo) pick, String fallback) {
+    if (saved.isNotEmpty) return _buildDetailBox(label, saved);
+    return FutureBuilder<PlaceInfo>(
+      future: place,
+      builder: (context, snap) => _buildDetailBox(
+        label,
+        snap.connectionState != ConnectionState.done ? 'Looking up…' : (snap.data == null ? null : pick(snap.data!)) ?? fallback,
+      ),
+    );
+  }
+
   Widget _buildDetailBox(String label, String value, {IconData? icon}) {
     final ts = ThemeService.instance;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: ts.isDark ? const Color(0xFF1E293B) : const Color(0xFFF9FAFB),
+        color: ts.isDark ? const Color(0xFF1E293B) : ThemeService.instance.subtleBackground,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: ts.isDark ? const Color(0xFF334155) : const Color(0xFFEEEEEE)),
+        border: Border.all(color: ts.isDark ? const Color(0xFF334155) : ThemeService.instance.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: TextStyle(fontSize: 10, color: ts.isDark ? const Color(0xFF94A3B8) : const Color(0xFF9E9E9E)),
+            style: TextStyle(fontSize: 10, color: ts.isDark ? const Color(0xFF94A3B8) : ThemeService.instance.textMuted),
           ),
           const SizedBox(height: 4),
           Row(
@@ -1960,7 +2008,7 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: ts.isDark ? Colors.white : const Color(0xFF212121),
+                    color: ts.isDark ? Colors.white : ThemeService.instance.textPrimary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1977,8 +2025,12 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
   // ==========================================
   Widget _buildAvailableUnitsColumn(Map<String, dynamic>? activeReq) {
     final ts = ThemeService.instance;
-    final filteredVehicles = _filteredVehicles;
-    final readyCount = filteredVehicles.where((v) => _getVehicleStatus(v as Map<String, dynamic>) == 'Available').length;
+    final allUnits = _filteredVehicles;
+    int countOf(String f) => f == 'All' ? allUnits.length : allUnits.where((v) => _getVehicleStatus(Map<String, dynamic>.from(v as Map)) == f).length;
+    final filteredVehicles = _unitFilter == 'All'
+        ? allUnits
+        : allUnits.where((v) => _getVehicleStatus(Map<String, dynamic>.from(v as Map)) == _unitFilter).toList();
+    final readyCount = countOf('Available');
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
@@ -2019,14 +2071,23 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+          // Status chips: dispatchers mostly want "Available"
+          CountChips(
+            options: const ['All', 'Available', 'En Route', 'Arrived', 'Offline'],
+            selected: _unitFilter,
+            countOf: countOf,
+            colorOf: (o) => o == 'All' ? AppColors.brand : statusColorOf(o),
+            onSelect: (o) => setState(() => _unitFilter = o),
+          ),
+          const SizedBox(height: 10),
 
           // Units List
           Expanded(
             child: filteredVehicles.isEmpty
                 ? Center(
                     child: Text(
-                      'No emergency units found',
+                      _unitFilter == 'All' ? 'No emergency units found' : 'No $_unitFilter units',
                       style: TextStyle(fontSize: 12, color: ts.textSecondary),
                     ),
                   )

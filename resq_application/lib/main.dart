@@ -85,17 +85,17 @@ class MyApp extends StatelessWidget {
   /// Every pop-up gets the ResqDialog look (rounded bordered card, bold title),
   /// including the forms still built on the plain AlertDialog.
   static DialogThemeData _dialogTheme({required bool dark}) => DialogThemeData(
-        backgroundColor: dark ? const Color(0xFF1F2937) : Colors.white,
+        backgroundColor: dark ? const Color(0xFF1F2937) : const Color(0xFFFBFBFC),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: dark ? const Color(0xFF374151) : const Color(0xFFE2E8F0)),
+          side: BorderSide(color: dark ? const Color(0xFF374151) : const Color(0xFFD3D8DF)),
         ),
         titleTextStyle: TextStyle(
           fontFamily: 'Inter',
           fontSize: 16,
           fontWeight: FontWeight.w800,
-          color: dark ? const Color(0xFFF9FAFB) : const Color(0xFF0F172A),
+          color: dark ? const Color(0xFFF9FAFB) : const Color(0xFF1E293B),
         ),
       );
 
@@ -131,12 +131,12 @@ class MyApp extends StatelessWidget {
           theme: ThemeData(
             fontFamily: 'Inter',
             brightness: Brightness.light,
-            scaffoldBackgroundColor: const Color(0xFFF4F3F0),
-            cardColor: Colors.white,
+            scaffoldBackgroundColor: const Color(0xFFE8EAEE),
+            cardColor: const Color(0xFFFBFBFC),
             colorScheme: ColorScheme.fromSeed(
               seedColor: AppColors.brand,
               brightness: Brightness.light,
-              surface: const Color(0xFFF4F3F0),
+              surface: const Color(0xFFFBFBFC),
             ),
             dialogTheme: _dialogTheme(dark: false),
             textButtonTheme: _textButtonTheme,

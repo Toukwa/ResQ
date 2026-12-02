@@ -1,3 +1,4 @@
+import 'confidential.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -93,7 +94,7 @@ class PrankWarning {
     if (reqId != null) await IncidentData.releaseUnits(reqId, 'ALL', completed: false);
     LiveEvents.emit('refreshIncidentQueueEvent', {});
     LiveEvents.emit('refreshManagementData');
-    await IncidentData.log('PRANK_WARNING_SENT', 'USER', incident['Citizen_ID'], {
+    final details = <String, dynamic>{
       'citizenUid': citizenUid,
       'reqId': incident['Req_ID'],
       'citizenName': incident['residentName'],
@@ -106,7 +107,10 @@ class PrankWarning {
         'latitude': incident['latitude'],
         'longitude': incident['longitude'],
       },
-    });
+    };
+    // A confidential report's details stay out of the logs (the EOC reads them)
+    await IncidentData.log('PRANK_WARNING_SENT', 'USER', incident['Citizen_ID'],
+        Confidential.isConfidential(incident) ? Confidential.forLog(details) : details);
   }
 
   /// Citizen: the warning waiting to be shown, or null.

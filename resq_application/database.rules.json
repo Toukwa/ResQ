@@ -114,6 +114,30 @@
       }
     },
 
+    // Per-agency switches. "confidential": the agency keeps incident details from the EOC.
+    // Anyone signed in may read (a citizen's report checks it); only that agency's admins change it.
+    "agency_settings": {
+      ".read": "auth != null",
+      "$agency": {
+        ".write": "auth != null && (root.child('users/' + auth.uid + '/role').val() === 'Admin' && root.child('users/' + auth.uid + '/disabled').val() !== true) && root.child('users/' + auth.uid + '/department').val() === $agency",
+        "confidential": { ".validate": "newData.isBoolean()" }
+      }
+    },
+
+    // Private details of confidential reports, one copy per agency on the report.
+    // Readable by that agency's admins and by the reporter. Not by the EOC (Superadmin).
+    "incident_private": {
+      "$agency": {
+        ".read": "auth != null && (root.child('users/' + auth.uid + '/role').val() === 'Admin' && root.child('users/' + auth.uid + '/disabled').val() !== true) && root.child('users/' + auth.uid + '/department').val() === $agency",
+        "$reqId": {
+          ".read": "auth != null && data.child('citizenUid').val() === auth.uid",
+          // Written once, by the reporter, together with the report itself
+          ".write": "auth != null && !data.exists() && newData.child('citizenUid').val() === auth.uid && newData.parent().parent().parent().child('incidents/' + $reqId + '/citizenUid').val() === auth.uid && newData.parent().parent().parent().child('incidents/' + $reqId + '/privateIn').exists()",
+          ".validate": "newData.hasChildren(['citizenUid'])"
+        }
+      }
+    },
+
     "incidents": {
       // Staff see everything; a citizen may only run the "my incidents" query
       ".read": "auth != null && ((root.child('users/' + auth.uid + '/role').val() === 'Admin' && root.child('users/' + auth.uid + '/disabled').val() !== true) || (root.child('users/' + auth.uid + '/role').val() === 'Superadmin' && root.child('users/' + auth.uid + '/disabled').val() !== true) || (query.orderByChild === 'citizenUid' && query.equalTo === auth.uid))",

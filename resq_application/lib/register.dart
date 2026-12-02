@@ -156,9 +156,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     final ts = ThemeService.instance;
     const Color brandOrange = AppColors.brand;
-    final Color textDark = ts.isDark ? Colors.white : const Color(0xFF0F172A);
+    final Color textDark = ts.isDark ? Colors.white : ThemeService.instance.textPrimary;
     const Color textGrey = Color(0xFF94A3B8);
-    final Color borderGrey = ts.isDark ? const Color(0xFF374151) : const Color(0xFFE2E8F0);
+    final Color borderGrey = ts.isDark ? const Color(0xFF374151) : ThemeService.instance.borderColor;
 
     bool isDesktop = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
 
@@ -359,8 +359,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ],
     );
 
-    final cardContainerBg = ts.isDark ? const Color(0xFF1F2937) : Colors.white;
-    final pageBg = ts.isDark ? const Color(0xFF111827) : const Color(0xFFF9FAFB);
+    final cardContainerBg = ts.isDark ? const Color(0xFF1F2937) : ThemeService.instance.cardBackground;
+    final pageBg = ts.isDark ? const Color(0xFF111827) : ThemeService.instance.subtleBackground;
 
     return Scaffold(
       resizeToAvoidBottomInset: false, // keyboard covers the screen instead of pushing it up
@@ -388,7 +388,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   decoration: BoxDecoration(
                     color: cardContainerBg,
                     borderRadius: BorderRadius.circular(32),
-                    border: Border.all(color: ts.isDark ? const Color(0xFF374151) : const Color(0xFFE2E8F0)),
+                    border: Border.all(color: ts.isDark ? const Color(0xFF374151) : ThemeService.instance.borderColor),
                     boxShadow: [
                       BoxShadow(
                         color: ts.isDark ? Colors.black.withValues(alpha: 0.3) : Colors.black.withValues(alpha: 0.05),

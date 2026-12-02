@@ -1,3 +1,6 @@
+import '../../shared/place_label.dart';
+import 'package:resq_application/shared/incident_pager.dart';
+import 'package:resq_application/shared/edge_marker_layer.dart';
 import '../../shared/resq_loader.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
@@ -204,8 +207,6 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
       final rawLogs = results[3] as List<dynamic>?;
 
       if (mounted) {
-        final focus = DisplaySettings.newIncidentPosition(_unfilteredIncidentQueueList, listData ?? []);
-        if (focus != null) _mapController.move(focus, 16.5);
         setState(() {
           if (metricsData != null) {
             _availableUnits = metricsData['availableUnits'] ?? metricsData['activeVehicles'] ?? 0;
@@ -500,7 +501,7 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
                                         tileBuilder: DisplaySettings.mapTileBuilder,
                                         tileProvider: CancellableNetworkTileProvider(),
                                       ),
-                                      MarkerLayer(
+                                      EdgeMarkerLayer(
                                         markers: _displayedIncidentQueueList.where(IncidentData.showOnMap).map((
                                           incident,
                                         ) {
@@ -575,6 +576,19 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
                                       Icons.warning_amber_rounded,
                                     ),
                                   ),
+                                  // Step through incidents; jumps to new reports
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 16,
+                                    child: Center(
+                                      child: IncidentPager(
+                                        incidents: _displayedIncidentQueueList.where(IncidentData.showOnMap).toList(),
+                                        mapController: _mapController,
+                                        loaded: !_isLoading,
+                                      ),
+                                    ),
+                                  ),
                                   Positioned(
                                     right: 16,
                                     bottom: 16,
@@ -628,7 +642,7 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
                                           Container(
                                             padding: const EdgeInsets.all(4),
                                             decoration: BoxDecoration(
-                                              color: ts.isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+                                              color: ts.isDark ? const Color(0xFF334155) : ThemeService.instance.hoverColor,
                                               shape: BoxShape.circle,
                                             ),
                                             child: Icon(Icons.near_me_outlined, size: 14, color: ts.textPrimary),
@@ -845,7 +859,7 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
     final isSelected = _selectedTabIndex == index;
     final ts = ThemeService.instance;
     const activeColor = Color(0xFFEA580C);
-    final inactiveColor = ts.isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final inactiveColor = ts.isDark ? const Color(0xFF94A3B8) : ThemeService.instance.textSecondary;
     final selectedBg = ts.isDark ? const Color(0xFF431407) : const Color(0xFFFFF7ED);
     final selectedBorder = ts.isDark ? const Color(0xFF9A3412) : const Color(0xFFFFEDD5);
 
@@ -932,7 +946,7 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
-                  color: ts.isDark ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A),
+                  color: ts.isDark ? const Color(0xFFE2E8F0) : ThemeService.instance.textPrimary,
                 ),
               ),
               const Spacer(),
@@ -1063,7 +1077,7 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
-                  color: ts.isDark ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A),
+                  color: ts.isDark ? const Color(0xFFE2E8F0) : ThemeService.instance.textPrimary,
                 ),
               ),
               const Spacer(),
@@ -1117,7 +1131,7 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
                 Expanded(
                   child: Container(
                     width: 1,
-                    color: ts.isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+                    color: ts.isDark ? const Color(0xFF334155) : ThemeService.instance.hoverColor,
                     margin: const EdgeInsets.symmetric(vertical: 2),
                   ),
                 ),
@@ -1273,7 +1287,6 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
     final statusConfig = _getStatusConfig(rawStatus);
     final severity = severityStyle(item['severity']?.toString());
     final resident = (item['residentName'] ?? item['userName'] ?? item['citizenName'] ?? '').toString();
-    final location = locationLabel(item);
     final reported = DateTime.tryParse('${item['SOS_timeStamp'] ?? item['rawTimestamp'] ?? ''}')?.toLocal();
     final agencies = IncidentData.agenciesOf(item);
     final notes = (item['description'] ?? '').toString().trim();
@@ -1385,10 +1398,9 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
                             Icon(Icons.location_on_outlined, size: 13, color: ts.textMuted),
                             const SizedBox(width: 3),
                             Expanded(
-                              child: Text(
-                                location,
+                              child: PlaceLabel(
+                                item,
                                 maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(fontSize: 11, color: ts.textSecondary),
                               ),
                             ),
@@ -1441,7 +1453,7 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: ts.isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8)),
+            style: TextStyle(fontSize: 11, color: ts.isDark ? const Color(0xFF64748B) : ThemeService.instance.textMuted),
           ),
         ],
       ),

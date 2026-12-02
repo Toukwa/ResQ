@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/theme_service.dart';
@@ -104,22 +103,4 @@ class DisplaySettings {
   /// Marker size that fits [labeledPin].
   static ({double width, double height}) labeledSize(double width, double height) =>
       showUnitLabels.value ? (width: width < 90 ? 90 : width, height: height + labelSpace) : (width: width, height: height);
-
-  // ── Auto-center ─────────────────────────────────────────────────────────
-
-  /// The position of a report in [latest] that wasn't in [previous], if
-  /// auto-centre is on. Returns null on the first load ([previous] empty).
-  static LatLng? newIncidentPosition(List<dynamic> previous, List<dynamic> latest) {
-    if (!autoCenterOnIncident.value || previous.isEmpty) return null;
-    String idOf(dynamic i) => i is Map ? '${i['Req_ID'] ?? i['id']}' : '';
-    final known = previous.map(idOf).toSet();
-    for (final i in latest) {
-      if (i is! Map || known.contains(idOf(i))) continue;
-      final status = '${i['reqStatus'] ?? i['status']}'.toLowerCase();
-      if (status != 'pending') continue;
-      final lat = double.tryParse('${i['latitude']}'), lng = double.tryParse('${i['longitude']}');
-      if (lat != null && lng != null) return LatLng(lat, lng);
-    }
-    return null;
-  }
 }

@@ -1,3 +1,4 @@
+import 'package:resq_application/shared/edge_marker_layer.dart';
 import 'resq_loader.dart';
 import 'package:flutter/material.dart';
 import 'display_settings.dart';
@@ -354,7 +355,7 @@ class _VehicleHistoryDialogState extends State<_VehicleHistoryDialog> {
                                 ),
                             ]),
                           if (route.isNotEmpty)
-                            MarkerLayer(markers: [
+                            EdgeMarkerLayer(markers: [
                               Marker(
                                 point: route.first,
                                 width: 30,

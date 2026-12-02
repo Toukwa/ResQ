@@ -234,7 +234,7 @@ class _AdminLogsTabState extends State<AdminLogsTab> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: ts.isDark ? Colors.white : const Color(0xFF0F172A),
+                          color: ts.isDark ? Colors.white : ThemeService.instance.textPrimary,
                         ),
                       ),
                     ],
@@ -244,7 +244,7 @@ class _AdminLogsTabState extends State<AdminLogsTab> {
                     'Exports complete full-day activity logs in descending order formatted as a PDF report, packaged together with evidence photos of reported incidents in a ZIP archive.',
                     style: TextStyle(
                       fontSize: 12,
-                      color: ts.isDark ? Colors.grey.shade400 : const Color(0xFF64748B),
+                      color: ts.isDark ? Colors.grey.shade400 : ThemeService.instance.textSecondary,
                       height: 1.4,
                     ),
                   ),
@@ -254,7 +254,7 @@ class _AdminLogsTabState extends State<AdminLogsTab> {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color: ts.isDark ? Colors.grey.shade400 : const Color(0xFF94A3B8),
+                      color: ts.isDark ? Colors.grey.shade400 : ThemeService.instance.textMuted,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -275,10 +275,10 @@ class _AdminLogsTabState extends State<AdminLogsTab> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       decoration: BoxDecoration(
-                        color: ts.isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                        color: ts.isDark ? const Color(0xFF1E293B) : ThemeService.instance.subtleBackground,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: ts.isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                          color: ts.isDark ? const Color(0xFF334155) : ThemeService.instance.borderColor,
                         ),
                       ),
                       child: Row(
@@ -293,14 +293,14 @@ class _AdminLogsTabState extends State<AdminLogsTab> {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  color: ts.isDark ? Colors.white : const Color(0xFF0F172A),
+                                  color: ts.isDark ? Colors.white : ThemeService.instance.textPrimary,
                                 ),
                               ),
                             ],
                           ),
                           Icon(
                             Icons.arrow_drop_down_rounded,
-                            color: ts.isDark ? Colors.grey.shade400 : const Color(0xFF64748B),
+                            color: ts.isDark ? Colors.grey.shade400 : ThemeService.instance.textSecondary,
                           ),
                         ],
                       ),
@@ -1201,7 +1201,7 @@ class _AdminLogsTabState extends State<AdminLogsTab> {
                 Expanded(
                   child: Container(
                     width: 1,
-                    color: ts.isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+                    color: ts.isDark ? const Color(0xFF334155) : ThemeService.instance.hoverColor,
                     margin: const EdgeInsets.symmetric(vertical: 2),
                   ),
                 ),
@@ -1218,7 +1218,7 @@ class _AdminLogsTabState extends State<AdminLogsTab> {
                     children: [
                       Text(
                         event['title'] as String,
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ts.isDark ? Colors.white : const Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ts.isDark ? Colors.white : ThemeService.instance.textPrimary),
                       ),
                       const SizedBox(width: 6),
                       Container(
@@ -1237,7 +1237,7 @@ class _AdminLogsTabState extends State<AdminLogsTab> {
                         children: [
                           const Icon(Icons.access_time_rounded, size: 10, color: Color(0xFF94A3B8)),
                           const SizedBox(width: 2),
-                          Text(event['time'] as String, style: TextStyle(fontSize: 10, color: ts.isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B))),
+                          Text(event['time'] as String, style: TextStyle(fontSize: 10, color: ts.isDark ? const Color(0xFF94A3B8) : ThemeService.instance.textSecondary)),
                         ],
                       ),
                     ],
@@ -1245,7 +1245,7 @@ class _AdminLogsTabState extends State<AdminLogsTab> {
                   const SizedBox(height: 3),
                   Text(
                     event['description'] as String,
-                    style: TextStyle(fontSize: 11, color: ts.isDark ? const Color(0xFFCBD5E1) : const Color(0xFF64748B), height: 1.2),
+                    style: TextStyle(fontSize: 11, color: ts.isDark ? const Color(0xFFCBD5E1) : ThemeService.instance.textSecondary, height: 1.2),
                   ),
                   // Citizen / report / prank details, collapsed until opened
                   if (event['raw'] is Map) LogDetailsPanel(log: event['raw'] as Map<String, dynamic>),

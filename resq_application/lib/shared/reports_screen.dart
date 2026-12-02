@@ -1,3 +1,4 @@
+import 'list_paging.dart';
 import 'resq_loader.dart';
 import 'dart:async';
 import 'dart:io';
@@ -30,6 +31,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
   String? _error;
   bool _graphs = true; // Graph or Table view, switched in the toolbar
   bool _monthly = false; // top type / barangay: per week or per month
+  String _tableFilter = 'All tables'; // Table view: show one table or all
+  final Map<String, int> _tablePages = {}; // page per table title
+  static const _rowsPerPage = 10;
 
   @override
   void initState() {
@@ -63,6 +67,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     setState(() {
       _loading = true;
       _error = null;
+      _tablePages.clear(); // new dates start each table on page 1
     });
     try {
       final r = await ReportData.build(_range.start, _end, department: widget.department);
@@ -192,7 +197,24 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               ),
                             ],
                           ),
-                          if (_graphs) ..._charts(report) else for (final t in report.all) _table(ts, t),
+                          if (_graphs)
+                            ..._charts(report)
+                          else ...[
+                            const SizedBox(height: 16),
+                            // Pick one table to focus on; counts show where the data is
+                            CountChips(
+                              options: ['All tables', for (final t in report.all) t.title],
+                              selected: report.all.any((t) => t.title == _tableFilter) ? _tableFilter : 'All tables',
+                              countOf: (o) => o == 'All tables'
+                                  ? report.all.length
+                                  : report.all.firstWhere((t) => t.title == o).rows.length,
+                              onSelect: (o) => setState(() => _tableFilter = o),
+                            ),
+                            for (final t in report.all)
+                              if (_tableFilter == 'All tables' || _tableFilter == t.title ||
+                                  !report.all.any((x) => x.title == _tableFilter))
+                                _table(ts, t),
+                          ],
                         ],
                       ),
               ),
@@ -515,7 +537,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
     ),
   );
 
-  Widget _table(ThemeService ts, ReportTable t) => Container(
+  Widget _table(ThemeService ts, ReportTable t) {
+    final pages = pageCount(t.rows.length, _rowsPerPage);
+    final page = (_tablePages[t.title] ?? 1).clamp(1, pages);
+    final rows = pageOf(t.rows, page, _rowsPerPage);
+    return Container(
     margin: const EdgeInsets.only(top: 16),
     decoration: _card(ts),
     clipBehavior: Clip.antiAlias,
@@ -577,11 +603,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
               dataTextStyle: TextStyle(fontSize: 12, color: ts.textPrimary),
               columns: [for (final c in t.columns) DataColumn(label: Text(c.toUpperCase()))],
               rows: [
-                for (final r in t.rows) DataRow(cells: [for (final v in r) DataCell(Text(v))]),
+                for (final r in rows) DataRow(cells: [for (final v in r) DataCell(Text(v))]),
               ],
             ),
           ),
+        PageBar(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          page: page,
+          total: t.rows.length,
+          pageSize: _rowsPerPage,
+          onPage: (p) => setState(() => _tablePages[t.title] = p),
+        ),
       ],
     ),
   );
+  }
 }

@@ -1,3 +1,4 @@
+import '../../shared/list_paging.dart';
 import '../../shared/resq_loader.dart';
 import 'package:flutter/material.dart';
 import '../../services/incident_data.dart';
@@ -31,6 +32,9 @@ String normalizeAgency(dynamic name) => IncidentData.normalizeDepartment('${name
 class _ManagementScreenState extends State<ManagementScreen> {
   String _selectedAgency = 'All';
   String _selectedRole = 'All Roles';
+  int _page = 1;
+  String _pageFilters = ''; // page goes back to 1 when filters change
+  static const _perPage = 15;
   late TextEditingController _searchController;
 
   // RxDart Stream Controllers
@@ -376,6 +380,13 @@ class _ManagementScreenState extends State<ManagementScreen> {
   // ==========================================
   Widget _buildAccountsTable(List<Map<String, dynamic>> accounts) {
     final ts = ThemeService.instance;
+    final filters = '$_selectedAgency|$_selectedRole|${_searchController.text}';
+    if (filters != _pageFilters) {
+      _pageFilters = filters;
+      _page = 1;
+    }
+    if (_page > pageCount(accounts.length, _perPage)) _page = pageCount(accounts.length, _perPage);
+    final shown = pageOf(accounts, _page, _perPage);
 
     if (_isLoadingAccounts) {
       return const Center(child: ResqLoader(color: AppColors.brand));
@@ -393,7 +404,7 @@ class _ManagementScreenState extends State<ManagementScreen> {
         // TABLE COLUMN HEADERS (Always visible)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          color: ts.isDark ? const Color(0xFF111827) : const Color(0xFFFAFAFA),
+          color: ts.isDark ? const Color(0xFF111827) : ThemeService.instance.subtleBackground,
           child: Row(
             children: [
               Expanded(flex: 3, child: Text("NAME / EMAIL", style: tableHeaderStyle)),
@@ -456,7 +467,7 @@ class _ManagementScreenState extends State<ManagementScreen> {
                   ),
                 )
               : ListView(
-                  children: accounts
+                  children: shown
                       .map(
                         (account) => Column(
                           children: [
@@ -467,6 +478,13 @@ class _ManagementScreenState extends State<ManagementScreen> {
                       )
                       .toList(),
                 ),
+        ),
+        PageBar(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+          page: _page,
+          total: accounts.length,
+          pageSize: _perPage,
+          onPage: (p) => setState(() => _page = p),
         ),
       ],
     );
@@ -538,7 +556,7 @@ class _ManagementScreenState extends State<ManagementScreen> {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? AppColors.brand
-                                : (ts.isDark ? const Color(0xFF374151) : const Color(0xFFF1F5F9)),
+                                : (ts.isDark ? const Color(0xFF374151) : ThemeService.instance.hoverColor),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -619,7 +637,7 @@ class _ManagementScreenState extends State<ManagementScreen> {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? AppColors.brand
-                                : (ts.isDark ? const Color(0xFF374151) : const Color(0xFFF1F5F9)),
+                                : (ts.isDark ? const Color(0xFF374151) : ThemeService.instance.hoverColor),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(

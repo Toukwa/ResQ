@@ -264,8 +264,8 @@ class _SuperAdminShellState extends State<SuperAdminShell> {
         final ts = ThemeService.instance;
         final Color sidebarBg = ts.sidebarBackground;
         final Color border = ts.borderColor;
-        final Color sidebarIconInactive = ts.isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
-        final Color dividerColor = ts.isDark ? const Color(0xFF2D3748) : const Color(0xFFE2E8F0);
+        final Color sidebarIconInactive = ts.isDark ? const Color(0xFF64748B) : ThemeService.instance.textMuted;
+        final Color dividerColor = ts.isDark ? const Color(0xFF2D3748) : ThemeService.instance.borderColor;
 
         // The same auto-logout (with its 1-minute warning) as the agency admins
         return SessionTimeoutGuard(

@@ -48,6 +48,15 @@ class IrigaAddress {
   static String _plain(String v) =>
       v.toLowerCase().replaceAll('ñ', 'n').replaceAll(RegExp(r'\(.*?\)'), '').replaceAll(RegExp(r'[^a-z ]'), '').trim();
 
+  /// The official barangay name matching [name] (any spelling / ñ / brackets), or null.
+  static String? match(String name) {
+    if (name.trim().isEmpty) return null;
+    for (final b in barangays) {
+      if (_plain(b) == _plain(name)) return b;
+    }
+    return null;
+  }
+
   /// The barangay at a point, from OpenStreetMap (it tracks Iriga's barangays as
   /// "quarter" or "village"), matched to the official list. Null when unknown.
   static Future<String?> barangayAt(double lat, double lon) async {

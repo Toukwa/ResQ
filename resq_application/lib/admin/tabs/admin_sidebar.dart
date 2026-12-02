@@ -26,8 +26,8 @@ class AdminSidebar extends StatelessWidget {
         final ts = ThemeService.instance;
         final Color sidebarBg = ts.sidebarBackground;
         final Color border = ts.borderColor;
-        final Color dividerColor = ts.isDark ? const Color(0xFF2D3748) : const Color(0xFFE2E8F0);
-        final Color inactiveIconColor = ts.isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+        final Color dividerColor = ts.isDark ? const Color(0xFF2D3748) : ThemeService.instance.borderColor;
+        final Color inactiveIconColor = ts.isDark ? const Color(0xFF64748B) : ThemeService.instance.textMuted;
 
         return AnimatedContainer(
           duration: const Duration(milliseconds: 250),

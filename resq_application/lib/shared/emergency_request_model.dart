@@ -28,6 +28,7 @@ class EmergencyRequestModel {
   final DateTime? dispatchTimestamp; // dispatch_event.Dispatch_timeStamp
   final String priority; // ('Critical', 'High', 'Medium', 'Low')
   final String addressLabel; // Geocoded / Street representation
+  final String? barangay; // where it happened, saved when reported
   final String? formattedReqId; // Computed request ID
   final int dailySeq; // Daily sequence number for ordering
   final List<Map<String, dynamic>> departmentStatuses;
@@ -53,6 +54,7 @@ class EmergencyRequestModel {
     this.dispatchTimestamp,
     this.priority = 'Medium',
     required this.addressLabel,
+    this.barangay,
     this.formattedReqId,
     this.dailySeq = 1,
     this.departmentStatuses = const [],
@@ -188,7 +190,9 @@ class EmergencyRequestModel {
           ? DateTime.tryParse(map['dispatchTimestamp'].toString())
           : null,
       priority: map['priority'] ?? 'High',
-      addressLabel: map['addressLabel'] ?? 'Iriga City Area',
+      addressLabel: map['addressLabel'] ??
+          ('${map['barangay'] ?? ''}'.trim().isNotEmpty ? 'Brgy. ${map['barangay']}, Iriga City' : 'Iriga City Area'),
+      barangay: '${map['barangay'] ?? ''}'.trim().isEmpty ? null : '${map['barangay']}',
       formattedReqId: formattedReqId,
       dailySeq: dailySeq,
       departmentStatuses: deptStatuses,
@@ -279,6 +283,9 @@ extension EmergencyRequestDisplay on EmergencyRequestModel {
     if (depts.isEmpty) depts.add('CDRRMO');
     return depts.toList();
   }
+
+  /// Fields [PlaceLabel] needs (location and saved barangay).
+  Map<String, dynamic> get placeMap => {'latitude': latitude, 'longitude': longitude, 'barangay': ?barangay};
 }
 
 /// Maps raw DB status to a user-facing display label (see status_style.dart).

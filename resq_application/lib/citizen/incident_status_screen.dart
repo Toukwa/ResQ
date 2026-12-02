@@ -353,7 +353,7 @@ class _IncidentStatusScreenState extends State<IncidentStatusScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'The EOC is reviewing your report and will assign it to the right agency (BFP, PNP or CDRRMO).',
-                  style: TextStyle(fontSize: 12, height: 1.4, color: ts.isDark ? Colors.grey.shade300 : const Color(0xFF475569)),
+                  style: TextStyle(fontSize: 12, height: 1.4, color: ts.isDark ? Colors.grey.shade300 : ThemeService.instance.textSecondary),
                 ),
               ],
             )
@@ -460,7 +460,7 @@ class _IncidentStatusScreenState extends State<IncidentStatusScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
-                      color: ts.isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      color: ts.isDark ? const Color(0xFF94A3B8) : ThemeService.instance.textSecondary,
                       letterSpacing: 1.1,
                     ),
                   ),
@@ -569,7 +569,7 @@ class _IncidentStatusScreenState extends State<IncidentStatusScreen> {
                                     style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
-                                      color: ts.isDark ? Colors.white : const Color(0xFF0F172A),
+                                      color: ts.isDark ? Colors.white : ThemeService.instance.textPrimary,
                                     ),
                                   ),
                                   if (_description.isNotEmpty) ...[
@@ -579,7 +579,7 @@ class _IncidentStatusScreenState extends State<IncidentStatusScreen> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w500,
-                                        color: ts.isDark ? const Color(0xFFCBD5E1) : const Color(0xFF64748B),
+                                        color: ts.isDark ? const Color(0xFFCBD5E1) : ThemeService.instance.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -606,7 +606,7 @@ class _IncidentStatusScreenState extends State<IncidentStatusScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: ts.isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                  color: ts.isDark ? const Color(0xFF94A3B8) : ThemeService.instance.textSecondary,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -635,7 +635,7 @@ class _IncidentStatusScreenState extends State<IncidentStatusScreen> {
                                       url,
                                       fit: BoxFit.cover,
                                       errorBuilder: (context, error, stackTrace) => Container(
-                                        color: ts.isDark ? const Color(0xFF374151) : const Color(0xFFF1F5F9),
+                                        color: ts.isDark ? const Color(0xFF374151) : ThemeService.instance.hoverColor,
                                         child: const Icon(
                                           Icons.broken_image_rounded,
                                           size: 24,
@@ -665,7 +665,7 @@ class _IncidentStatusScreenState extends State<IncidentStatusScreen> {
                                   _formatReportedTime(_currentIncidentData),
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: ts.isDark ? const Color(0xFFCBD5E1) : const Color(0xFF64748B),
+                                    color: ts.isDark ? const Color(0xFFCBD5E1) : ThemeService.instance.textSecondary,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -679,7 +679,7 @@ class _IncidentStatusScreenState extends State<IncidentStatusScreen> {
                                   _locationText,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: ts.isDark ? const Color(0xFFCBD5E1) : const Color(0xFF64748B),
+                                    color: ts.isDark ? const Color(0xFFCBD5E1) : ThemeService.instance.textSecondary,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -788,7 +788,7 @@ class _IncidentStatusScreenState extends State<IncidentStatusScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              color: ts.isDark ? Colors.white.withValues(alpha: 0.1) : Colors.white.withValues(alpha: 0.7),
+              color: ts.isDark ? Colors.white.withValues(alpha: 0.1) : ThemeService.instance.cardBackground.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: border),
             ),
@@ -827,7 +827,7 @@ class _IncidentStatusScreenState extends State<IncidentStatusScreen> {
   }) {
     const Color activeColor = AppColors.success;
     final ts = ThemeService.instance;
-    final inactiveColor = ts.isDark ? const Color(0xFF4B5563) : const Color(0xFFE2E8F0);
+    final inactiveColor = ts.isDark ? const Color(0xFF4B5563) : ThemeService.instance.borderColor;
 
     return Expanded(
       child: Column(
@@ -844,7 +844,7 @@ class _IncidentStatusScreenState extends State<IncidentStatusScreen> {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: isCompleted ? activeColor : (ts.isDark ? const Color(0xFF374151) : Colors.white),
+                  color: isCompleted ? activeColor : (ts.isDark ? const Color(0xFF374151) : ThemeService.instance.cardBackground),
                   shape: BoxShape.circle,
                   border: Border.all(color: isCompleted || isActive ? activeColor : inactiveColor, width: 2.5),
                 ),

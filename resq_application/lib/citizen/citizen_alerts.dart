@@ -1,3 +1,4 @@
+import '../shared/list_paging.dart';
 import 'package:flutter/material.dart';
 
 import '../services/report_status_notifier.dart';
@@ -62,15 +63,20 @@ class CitizenAlertsBell extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const _AlertsSheet(),
+      builder: (_) => _AlertsSheet(),
     );
     // Seen once the list was opened
     await ReportStatusNotifier.markAllRead();
   }
 }
 
+/// Which report the sheet is narrowed to (null = all). Reset each time the sheet opens.
+final _reportFilter = ValueNotifier<int?>(null);
+
 class _AlertsSheet extends StatelessWidget {
-  const _AlertsSheet();
+  _AlertsSheet() {
+    _reportFilter.value = null;
+  }
 
   static const _orange = AppColors.brand;
 
@@ -92,12 +98,12 @@ class _AlertsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ts = ThemeService.instance;
-    final bg = ts.isDark ? const Color(0xFF1F2937) : Colors.white;
-    final cardBg = ts.isDark ? const Color(0xFF111827) : const Color(0xFFF8FAFC);
-    final textDark = ts.isDark ? Colors.white : const Color(0xFF0F172A);
-    final textBody = ts.isDark ? Colors.grey.shade300 : const Color(0xFF475569);
+    final bg = ts.isDark ? const Color(0xFF1F2937) : ThemeService.instance.cardBackground;
+    final cardBg = ts.isDark ? const Color(0xFF111827) : ThemeService.instance.subtleBackground;
+    final textDark = ts.isDark ? Colors.white : ThemeService.instance.textPrimary;
+    final textBody = ts.isDark ? Colors.grey.shade300 : ThemeService.instance.textSecondary;
     const textGrey = Color(0xFF94A3B8);
-    final border = ts.isDark ? const Color(0xFF374151) : const Color(0xFFE2E8F0);
+    final border = ts.isDark ? const Color(0xFF374151) : ThemeService.instance.borderColor;
 
     return DraggableScrollableSheet(
       // Only as tall as the sheet itself, so a tap above it reaches the barrier and closes it
@@ -112,8 +118,14 @@ class _AlertsSheet extends StatelessWidget {
         ),
         child: ValueListenableBuilder<List<CitizenAlert>>(
           valueListenable: ReportStatusNotifier.alerts,
-          builder: (context, alerts, _) {
-            final unread = alerts.where((a) => !a.read).length;
+          builder: (context, allAlerts, _) => ValueListenableBuilder<int?>(
+            valueListenable: _reportFilter,
+            builder: (context, filter, _) {
+            final unread = allAlerts.where((a) => !a.read).length;
+            final reportIds = {for (final a in allAlerts) a.reqId}.toList();
+            final alerts = filter == null || !reportIds.contains(filter)
+                ? allAlerts
+                : allAlerts.where((a) => a.reqId == filter).toList();
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -148,7 +160,7 @@ class _AlertsSheet extends StatelessWidget {
                               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textDark),
                             ),
                             Text(
-                              alerts.isEmpty
+                              allAlerts.isEmpty
                                   ? 'Updates about your reports'
                                   : unread > 0
                                   ? '$unread new'
@@ -158,7 +170,7 @@ class _AlertsSheet extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (alerts.isNotEmpty)
+                      if (allAlerts.isNotEmpty)
                         TextButton(
                           onPressed: ReportStatusNotifier.clearAll,
                           child: const Text(
@@ -184,6 +196,19 @@ class _AlertsSheet extends StatelessWidget {
                     ],
                   ),
                 ),
+                // Citizens with more than one report can narrow to one report's updates
+                if (reportIds.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: CountChips(
+                      options: ['All', for (final id in reportIds) 'Report #$id'],
+                      selected: filter == null ? 'All' : 'Report #$filter',
+                      countOf: (o) => o == 'All'
+                          ? allAlerts.length
+                          : allAlerts.where((a) => 'Report #${a.reqId}' == o).length,
+                      onSelect: (o) => _reportFilter.value = o == 'All' ? null : int.tryParse(o.substring(8)),
+                    ),
+                  ),
                 Expanded(
                   child: alerts.isEmpty
                       ? ListView(
@@ -277,6 +302,7 @@ class _AlertsSheet extends StatelessWidget {
               ],
             );
           },
+          ),
         ),
       ),
     );

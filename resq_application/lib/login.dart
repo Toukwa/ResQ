@@ -259,7 +259,7 @@ class _LoginScreenState extends State<LoginScreen> {
           }
 
           return AlertDialog(
-            backgroundColor: ts.isDark ? const Color(0xFF1F2937) : Colors.white,
+            backgroundColor: ts.isDark ? const Color(0xFF1F2937) : ThemeService.instance.cardBackground,
             surfaceTintColor: Colors.transparent,
             title: Row(
               children: [
@@ -277,7 +277,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
-                    color: ts.isDark ? Colors.white : const Color(0xFF0F172A),
+                    color: ts.isDark ? Colors.white : ThemeService.instance.textPrimary,
                   ),
                 ),
               ],
@@ -290,7 +290,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   'A 6-digit security verification code has been sent to your email address:\n$displayEmail',
                   style: TextStyle(
                     fontSize: 13,
-                    color: ts.isDark ? Colors.grey.shade300 : const Color(0xFF475569),
+                    color: ts.isDark ? Colors.grey.shade300 : ThemeService.instance.textSecondary,
                     height: 1.4,
                   ),
                 ),
@@ -335,17 +335,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 8,
-                    color: ts.isDark ? Colors.white : const Color(0xFF0F172A),
+                    color: ts.isDark ? Colors.white : ThemeService.instance.textPrimary,
                   ),
                   decoration: InputDecoration(
                     hintText: '000000',
-                    hintStyle: TextStyle(color: ts.isDark ? Colors.grey.shade500 : const Color(0xFF94A3B8)),
+                    hintStyle: TextStyle(color: ts.isDark ? Colors.grey.shade500 : ThemeService.instance.textMuted),
                     counterText: '',
                     filled: true,
-                    fillColor: ts.isDark ? const Color(0xFF374151) : const Color(0xFFF8FAFC),
+                    fillColor: ts.isDark ? const Color(0xFF374151) : ThemeService.instance.subtleBackground,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: ts.isDark ? const Color(0xFF4B5563) : const Color(0xFFE2E8F0)),
+                      borderSide: BorderSide(color: ts.isDark ? const Color(0xFF4B5563) : ThemeService.instance.borderColor),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -365,7 +365,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 onPressed: () => Navigator.of(dialogCtx).pop(),
                 child: Text(
                   'Cancel',
-                  style: TextStyle(color: ts.isDark ? Colors.grey.shade400 : const Color(0xFF64748B)),
+                  style: TextStyle(color: ts.isDark ? Colors.grey.shade400 : ThemeService.instance.textSecondary),
                 ),
               ),
               ElevatedButton(
@@ -511,11 +511,11 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final ts = ThemeService.instance;
     const Color brandOrange = AppColors.brand;
-    final Color textDark = ts.isDark ? Colors.white : const Color(0xFF0F172A);
+    final Color textDark = ts.isDark ? Colors.white : ThemeService.instance.textPrimary;
     const Color textGrey = Color(0xFF94A3B8);
-    final Color borderGrey = ts.isDark ? const Color(0xFF374151) : const Color(0xFFE2E8F0);
-    final Color cardContainerBg = ts.isDark ? const Color(0xFF1F2937) : Colors.white;
-    final Color pageBg = ts.isDark ? const Color(0xFF111827) : const Color(0xFFF3F4F6);
+    final Color borderGrey = ts.isDark ? const Color(0xFF374151) : ThemeService.instance.borderColor;
+    final Color cardContainerBg = ts.isDark ? const Color(0xFF1F2937) : ThemeService.instance.cardBackground;
+    final Color pageBg = ts.isDark ? const Color(0xFF111827) : ThemeService.instance.inputBackground;
 
     bool isDesktop = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
 
@@ -786,21 +786,21 @@ class _LoginScreenState extends State<LoginScreen> {
     final ts = ThemeService.instance;
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: ts.isDark ? Colors.grey.shade400 : const Color(0xFF94A3B8)),
-      prefixIcon: Icon(icon, color: ts.isDark ? Colors.grey.shade400 : const Color(0xFF94A3B8), size: 20),
+      hintStyle: TextStyle(color: ts.isDark ? Colors.grey.shade400 : ThemeService.instance.textMuted),
+      prefixIcon: Icon(icon, color: ts.isDark ? Colors.grey.shade400 : ThemeService.instance.textMuted, size: 20),
       suffixIcon: isPassword
           ? IconButton(
               tooltip: 'Show or hide password',
               icon: Icon(
                 _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                 size: 18,
-                color: ts.isDark ? Colors.grey.shade400 : const Color(0xFF94A3B8),
+                color: ts.isDark ? Colors.grey.shade400 : ThemeService.instance.textMuted,
               ),
               onPressed: onToggle,
             )
           : null,
       filled: true,
-      fillColor: ts.isDark ? const Color(0xFF374151) : const Color(0xFFF8FAFC),
+      fillColor: ts.isDark ? const Color(0xFF374151) : ThemeService.instance.subtleBackground,
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: ts.isDark ? const Color(0xFF4B5563) : border),

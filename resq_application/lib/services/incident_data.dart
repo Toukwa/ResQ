@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../shared/incident_catalog.dart';
 
 import '../config.dart';
+import 'confidential.dart';
 import 'firebase_rest.dart';
 import 'report_data.dart' show emergencyTypesOf;
 import '../shared/iriga_address.dart';
@@ -412,7 +413,7 @@ class IncidentData {
     } catch (_) {}
     barangay ??= (user['barangay'] as String?);
 
-    final incident = {
+    final Map<String, dynamic> incident = {
       'Req_ID': id,
       'Citizen_ID': _int(citizenId) ?? user['id'],
       'citizenUid': FirebaseAuthRest.uid,
@@ -434,6 +435,10 @@ class IncidentData {
       if (involvedDepartments(incidentType).isNotEmpty)
         'dept_status': {for (final d in involvedDepartments(incidentType)) d: 'Pending'},
     };
+    // Agencies that don't share details with the EOC keep them in their own private copy
+    final privatePaths = user['role'] == 'Citizen'
+        ? await Confidential.split(incident, '$id', involvedDepartments(incidentType))
+        : <String, dynamic>{};
     if (user['role'] == 'Citizen') {
       // A mark left behind by a report that has already ended (staff couldn't clear it) is cleared here
       final open = await Rtdb.get('users/${FirebaseAuthRest.uid}/activeReq');
@@ -447,6 +452,7 @@ class IncidentData {
       await Rtdb.update('', {
         'incidents/$id': incident,
         'users/${FirebaseAuthRest.uid}/activeReq': '$id',
+        ...privatePaths,
       });
     } else {
       await Rtdb.set('incidents/$id', incident);
@@ -455,7 +461,7 @@ class IncidentData {
     // Full record for the audit logs: who reported and what. No IP address here;
     // IPs are only collected and logged for prank warnings.
     final videos = images.where((f) => isVideoFile(f.path)).length;
-    await log('EMERGENCY_REQUEST_CREATED', 'emergency_request', id, {
+    final logDetails = <String, dynamic>{
       'citizen': {
         'id': user['id'],
         'name': user['fullName'],
@@ -480,7 +486,10 @@ class IncidentData {
         'source': ?source,
         'departments': involvedDepartments(incidentType),
       },
-    });
+    };
+    // Logs are read by the EOC too, so a confidential report is logged without its details
+    await log('EMERGENCY_REQUEST_CREATED', 'emergency_request', id,
+        privatePaths.isEmpty ? logDetails : Confidential.forLog(logDetails));
     await addNotification(
       title: 'New Emergency: $incidentType',
       message: 'A new $incidentType emergency request (#$id) has been reported.',
@@ -500,7 +509,10 @@ class IncidentData {
 
   static Future<Map<String, dynamic>?> getIncident(String reqId) async {
     final data = await Rtdb.get('incidents/$reqId');
-    return data == null ? null : _withDeptStatuses(Map<String, dynamic>.from(data));
+    if (data == null) return null;
+    final inc = Map<String, dynamic>.from(data);
+    await Confidential.fillIn([inc]);
+    return _withDeptStatuses(inc);
   }
 
   static Future<List<Map<String, dynamic>>> getMyIncidents() async {
@@ -508,7 +520,9 @@ class IncidentData {
       'orderBy': '"citizenUid"',
       'equalTo': '"${FirebaseAuthRest.uid}"',
     });
-    final list = rows(data).map(_withDeptStatuses).toList()
+    final mine = rows(data);
+    await Confidential.fillIn(mine);
+    final list = mine.map(_withDeptStatuses).toList()
       ..sort((a, b) => (_int(b['Req_ID']) ?? 0).compareTo(_int(a['Req_ID']) ?? 0));
     return list;
   }
@@ -547,6 +561,7 @@ class IncidentData {
   static Future<List<Map<String, dynamic>>> getAllIncidents() async {
     final loaded = await Future.wait([openAndRecentIncidents(), Rtdb.get('vehicles'), Rtdb.get('departments')]);
     final incidentRows = rows(loaded[0]);
+    await Confidential.fillIn(incidentRows);
     final results = [incidentRows, await dispatchesFrom(incidentRows), loaded[1], loaded[2]];
     final vehicles = {for (final v in rows(results[2])) _int(v['vehicle_ID']): v};
     final depts = {for (final d in rows(results[3])) _int(d['dept_ID']): d};

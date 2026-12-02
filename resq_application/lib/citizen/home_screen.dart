@@ -239,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   /// Report Now guest: asked to finish registering once their report has ended.
   bool _isGuest = false;
 
-  /// Report Now guest's phone, added (optionally) from the report screen.
+  /// Report Now guest's phone, required before sending a report.
   String _guestPhone = '';
   bool _registrationOpen = false;
   bool _voiceExpanded = false;
@@ -689,9 +689,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     if (_hasActiveIncident || _uploadedImages.length >= _maxEvidence) return;
 
     final ts = ThemeService.instance;
-    final textDark = ts.isDark ? Colors.white : const Color(0xFF0F172A);
-    final textGrey = ts.isDark ? Colors.grey.shade400 : const Color(0xFF64748B);
-    final border = ts.isDark ? const Color(0xFF374151) : const Color(0xFFE2E8F0);
+    final textDark = ts.isDark ? Colors.white : ThemeService.instance.textPrimary;
+    final textGrey = ts.isDark ? Colors.grey.shade400 : ThemeService.instance.textSecondary;
+    final border = ts.isDark ? const Color(0xFF374151) : ThemeService.instance.borderColor;
     final remaining = _maxEvidence - _uploadedImages.length;
 
     Widget option({
@@ -735,7 +735,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: ts.isDark ? const Color(0xFF1F2937) : Colors.white,
+      backgroundColor: ts.isDark ? const Color(0xFF1F2937) : ThemeService.instance.cardBackground,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -888,8 +888,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   /// Last check before sending: a summary of what goes out, in the app's popup style.
-  /// Report Now guest: optional name and phone so responders can call back. Saved to
-  /// the profile, so the report carries them. Required later when finishing sign-up.
+  /// Report Now guest: required name and phone so responders can call back. Saved to
+  /// the profile, so the report carries them.
   Future<void> _openContactDialog() async {
     final nameCtrl = TextEditingController(text: RegExp(r'^Guest\d+$').hasMatch(_userName) ? '' : _userName);
     final phoneCtrl = TextEditingController(text: _guestPhone);
@@ -926,7 +926,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
           final ts = ThemeService.instance;
           const red = AppColors.danger;
-          final textDark = ts.isDark ? Colors.white : const Color(0xFF0F172A);
+          final textDark = ts.isDark ? Colors.white : ThemeService.instance.textPrimary;
           InputDecoration decor(String hint, IconData icon) => InputDecoration(
             hintText: hint,
             prefixIcon: Icon(icon, color: ts.textSecondary),
@@ -938,7 +938,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           );
 
           return AlertDialog(
-            backgroundColor: ts.isDark ? const Color(0xFF1F2937) : Colors.white,
+            backgroundColor: ts.isDark ? const Color(0xFF1F2937) : ThemeService.instance.cardBackground,
             surfaceTintColor: Colors.transparent,
             title: Text(
               'Your Contact Details',
@@ -1050,7 +1050,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: done ? c : ts.textPrimary),
                     ),
                     Text(
-                      done ? '$_userName · $_guestPhone' : 'Optional · so responders can call you',
+                      done ? '$_userName · $_guestPhone' : 'Required · so responders can call you',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: done ? ts.textSecondary : c),
@@ -1069,9 +1069,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Future<bool?> _confirmBroadcastDialog() {
     const red = AppColors.danger;
     final ts = ThemeService.instance;
-    final textDark = ts.isDark ? Colors.white : const Color(0xFF0F172A);
-    final textBody = ts.isDark ? Colors.grey.shade300 : const Color(0xFF475569);
-    final border = ts.isDark ? const Color(0xFF374151) : const Color(0xFFE2E8F0);
+    final textDark = ts.isDark ? Colors.white : ThemeService.instance.textPrimary;
+    final textBody = ts.isDark ? Colors.grey.shade300 : ThemeService.instance.textSecondary;
+    final border = ts.isDark ? const Color(0xFF374151) : ThemeService.instance.borderColor;
     final videos = _uploadedImages.where((f) => IncidentData.isVideoFile(f.path)).length;
     final photos = _uploadedImages.length - videos;
     final evidence = [
@@ -1103,7 +1103,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: ts.isDark ? const Color(0xFF1F2937) : Colors.white,
+        backgroundColor: ts.isDark ? const Color(0xFF1F2937) : ThemeService.instance.cardBackground,
         surfaceTintColor: Colors.transparent,
         titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
         contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
@@ -1137,7 +1137,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               Container(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 2),
                 decoration: BoxDecoration(
-                  color: ts.isDark ? const Color(0xFF111827) : const Color(0xFFF8FAFC),
+                  color: ts.isDark ? const Color(0xFF111827) : ThemeService.instance.subtleBackground,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: border),
                 ),
@@ -1201,6 +1201,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   Future<void> _submitEmergencyAlert() async {
     if (_hasActiveIncident || !_isFormValid) return;
+
+    // Guests must give a name and phone before reporting, so responders can call back
+    if (_isGuest && (_guestPhone.isEmpty || RegExp(r'^Guest\d+$').hasMatch(_userName))) {
+      await _openContactDialog();
+      if (!mounted || _guestPhone.isEmpty) return;
+    }
 
     final confirmBroadcast = await _confirmBroadcastDialog() == true;
     if (!confirmBroadcast) return;

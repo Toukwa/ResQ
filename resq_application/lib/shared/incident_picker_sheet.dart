@@ -89,11 +89,11 @@ class _IncidentPickerSheetState extends State<_IncidentPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final ts = ThemeService.instance;
-    final bg = ts.isDark ? const Color(0xFF1F2937) : Colors.white;
-    final textDark = ts.isDark ? Colors.white : const Color(0xFF0F172A);
+    final bg = ts.isDark ? const Color(0xFF1F2937) : ThemeService.instance.cardBackground;
+    final textDark = ts.isDark ? Colors.white : ThemeService.instance.textPrimary;
     const textGrey = Color(0xFF94A3B8);
-    final border = ts.isDark ? const Color(0xFF374151) : const Color(0xFFE2E8F0);
-    final tileBg = ts.isDark ? const Color(0xFF111827) : Colors.white;
+    final border = ts.isDark ? const Color(0xFF374151) : ThemeService.instance.borderColor;
+    final tileBg = ts.isDark ? const Color(0xFF111827) : ThemeService.instance.cardBackground;
     final sections = _filtered;
 
     return DraggableScrollableSheet(

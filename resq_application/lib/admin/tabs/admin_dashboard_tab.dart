@@ -1,3 +1,6 @@
+import '../../shared/place_label.dart';
+import 'package:resq_application/shared/incident_pager.dart';
+import 'package:resq_application/shared/edge_marker_layer.dart';
 import '../../shared/resq_loader.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
@@ -176,8 +179,6 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
       final logsData = results[3] as List<dynamic>?;
 
       if (mounted) {
-        final focus = DisplaySettings.newIncidentPosition(_incidents, incidentsData ?? []);
-        if (focus != null) _mapController.move(focus, 16.5);
         setState(() {
           if (metricsData != null) {
             _metrics = {
@@ -375,6 +376,8 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
   }
 
   String _getLocationLabel(Map<String, dynamic> item) {
+    final brgy = '${item['barangay'] ?? item['Barangay'] ?? ''}'.trim();
+    if (brgy.isNotEmpty) return 'Brgy. $brgy, Iriga City';
     if (item['addressLabel'] != null && item['addressLabel'].toString().isNotEmpty) {
       return item['addressLabel'].toString();
     }
@@ -615,10 +618,9 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
                                     Icon(Icons.location_on_outlined, size: 13, color: ts.textSecondary),
                                     const SizedBox(width: 3),
                                     Expanded(
-                                      child: Text(
-                                        _getLocationLabel(incident),
+                                      child: PlaceLabel(
+                                        incident,
                                         maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                         style: TextStyle(fontSize: 11, color: ts.textSecondary),
                                       ),
                                     ),
@@ -914,7 +916,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
                           userAgentPackageName: 'com.resq.admin.dashboard',
                           tileBuilder: DisplaySettings.mapTileBuilder,
                         ),
-                        MarkerLayer(markers: _buildMapMarkers()),
+                        EdgeMarkerLayer(markers: _buildMapMarkers()),
                         // Every admin sees the whole fleet live
                         AnimatedMarkerLayer(markers: buildVehicleMarkers(_vehicles)),
                       ],
@@ -961,6 +963,19 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
                         ts.isDark ? const Color(0xFF7C2D12) : const Color(0xFFFFEDD5),
                         brandOrange,
                         Icons.warning_amber_rounded,
+                      ),
+                    ),
+                    // Step through incidents; jumps to new reports
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 16,
+                      child: Center(
+                        child: IncidentPager(
+                          incidents: _filteredIncidents.where(IncidentData.showOnMap).toList(),
+                          mapController: _mapController,
+                          loaded: !_isLoading,
+                        ),
                       ),
                     ),
                     // Map Right-Bottom Control Buttons (SuperAdmin 1:1)
@@ -1133,7 +1148,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
     final isSelected = _selectedTabIndex == index;
     final ts = ThemeService.instance;
     const activeColor = Color(0xFFEA580C);
-    final inactiveColor = ts.isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final inactiveColor = ts.isDark ? const Color(0xFF94A3B8) : ThemeService.instance.textSecondary;
     final selectedBg = ts.isDark ? const Color(0xFF431407) : const Color(0xFFFFF7ED);
     final selectedBorder = ts.isDark ? const Color(0xFF9A3412) : const Color(0xFFFFEDD5);
 
@@ -1212,7 +1227,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
-                  color: ThemeService.instance.isDark ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A),
+                  color: ThemeService.instance.isDark ? const Color(0xFFE2E8F0) : ThemeService.instance.textPrimary,
                 ),
               ),
               const Spacer(),
@@ -1264,7 +1279,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
-                  color: ThemeService.instance.isDark ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A),
+                  color: ThemeService.instance.isDark ? const Color(0xFFE2E8F0) : ThemeService.instance.textPrimary,
                 ),
               ),
               const Spacer(),
@@ -1321,7 +1336,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
-                  color: ThemeService.instance.isDark ? Colors.white : const Color(0xFF0F172A),
+                  color: ThemeService.instance.isDark ? Colors.white : ThemeService.instance.textPrimary,
                 ),
               ),
               const Spacer(),
@@ -1412,7 +1427,6 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
     final callerName = (incident['residentName'] ?? incident['userName'] ?? incident['Caller_Name'] ?? 'Unknown Caller')
         .toString();
     final phoneNumber = (incident['phoneNumber'] ?? incident['contactNo'] ?? incident['phone'] ?? '').toString();
-    final location = _getLocationLabel(incident);
     final desc = (incident['description'] ?? '').toString();
     final descSnippet = desc.length > 100 ? '${desc.substring(0, 100)}...' : desc;
     final rawStatus = _myStatus(incident);
@@ -1703,11 +1717,10 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
                       Icon(Icons.location_on_outlined, size: 13, color: ts.textSecondary),
                       const SizedBox(width: 4),
                       Expanded(
-                        child: Text(
-                          location,
+                        child: PlaceLabel(
+                          incident,
                           style: TextStyle(fontSize: 11, color: ts.textSecondary, height: 1.3),
                           maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -2148,7 +2161,7 @@ class MetricCard extends StatelessWidget {
     final ts = ThemeService.instance;
     final bg = ts.isDark ? ts.cardBackground : backgroundColor;
     final bColor = ts.isDark ? ts.borderColor : borderColor;
-    final iconBg = ts.isDark ? ts.inputBackground : Colors.white;
+    final iconBg = ts.isDark ? ts.inputBackground : ThemeService.instance.cardBackground;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
