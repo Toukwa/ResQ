@@ -25,6 +25,7 @@ import '../services/incident_data.dart';
 import '../shared/tab_activity.dart';
 import '../shared/display_settings.dart';
 import '../shared/resq_toast.dart';
+import '../shared/incoming_report_queue.dart';
 
 
 class AdminShell extends StatefulWidget {
@@ -360,7 +361,7 @@ class _AdminShellState extends State<AdminShell> {
     _tabsWithActivity.remove(_selectedIndex);
     return SessionTimeoutGuard(
       userId: _effectiveUserId,
-      child: Scaffold(
+      child: _withReportQueue(Scaffold(
       resizeToAvoidBottomInset: false, // keyboard covers the screen instead of pushing it up
       body: Row(
         children: [
@@ -447,7 +448,19 @@ class _AdminShellState extends State<AdminShell> {
           ),
         ],
       ),
-    ));
+    )));
   }
 
+  /// New reports pop up for this agency (once its department is known).
+  Widget _withReportQueue(Widget screen) {
+    if (_effectiveDepartment.isEmpty || _effectiveDepartment == 'ALL') return screen;
+    return IncomingReportQueue(
+      key: ValueKey(_effectiveDepartment),
+      eoc: false,
+      department: _effectiveDepartment,
+      adminId: _effectiveUserId,
+      staffName: _effectiveUserName,
+      child: screen,
+    );
+  }
 }

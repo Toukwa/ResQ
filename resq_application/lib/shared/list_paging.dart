@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../services/theme_service.dart';
+import 'resq_dropdown.dart';
 
 /// The items on [page] (1-based) when showing [size] per page.
 List<T> pageOf<T>(List<T> items, int page, int size) {
@@ -155,8 +156,8 @@ class ListSearchField extends StatelessWidget {
   }
 }
 
-/// One-tap filter chips with counts, e.g. "All 12 · Available 5 · En Route 4 · Offline 3".
-/// For small fixed sets of options where seeing the counts helps pick.
+/// Filter dropdown with counts, e.g. "All 12 / Available 5 / En Route 4 / Offline 3".
+/// (Was a row of chips; kept the name so every filter shares one look.)
 class CountChips extends StatelessWidget {
   final List<String> options;
   final String selected;
@@ -171,40 +172,43 @@ class CountChips extends StatelessWidget {
     required this.countOf,
     required this.onSelect,
     this.colorOf,
+    this.icon = Icons.filter_list_rounded,
+    this.iconOf,
+    this.width = 200,
   });
+
+  /// Leading icon of the field.
+  final IconData icon;
+
+  /// Icon for an option (e.g. an agency's symbol); else a coloured dot.
+  final IconData? Function(String option)? iconOf;
+
+  /// Width when the space around it is unbounded (e.g. in a row of other widgets).
+  final double width;
 
   @override
   Widget build(BuildContext context) {
-    final ts = ThemeService.instance;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final o in options)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: Builder(builder: (_) {
-                final on = o == selected;
-                final c = colorOf?.call(o) ?? const Color(0xFFEA580C);
-                return Material(
-                  color: on ? c.withValues(alpha: ts.isDark ? 0.25 : 0.12) : Colors.transparent,
-                  shape: StadiumBorder(side: BorderSide(color: on ? c : ts.borderColor)),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: () => onSelect(o),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      child: Text(
-                        '$o ${countOf(o)}',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: on ? c : ts.textSecondary),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-        ],
-      ),
-    );
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth.isFinite ? box.maxWidth.clamp(0, width + 80).toDouble() : width;
+      return SizedBox(
+        width: w,
+        child: ResqSelect<String>(
+          value: selected,
+          height: 38,
+          compact: true,
+          icon: icon,
+          onChanged: (v) {
+            if (v != null) onSelect(v);
+          },
+          options: [
+            for (final o in options)
+              ResqOption(o, o,
+                  count: countOf(o),
+                  color: colorOf?.call(o) ?? AppColors.brand,
+                  icon: iconOf?.call(o) ?? (o.startsWith('All') ? Icons.all_inclusive_rounded : null)),
+          ],
+        ),
+      );
+    });
   }
 }

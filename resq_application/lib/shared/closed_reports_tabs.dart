@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/theme_service.dart';
+import 'resq_dropdown.dart';
 
 /// The closed-reports panel under the queues (Fleet & Vehicles, both maps):
 /// Declined (also cancelled), Completed and Invalid (prank reports, closed after the warning was unlocked).
@@ -46,7 +47,7 @@ class ClosedReportsTabs {
       };
 }
 
-/// The tab pills with the count on the right.
+/// Dropdown to pick which closed reports to show, with the count on the right.
 class ClosedReportsHeader extends StatelessWidget {
   final String selected;
   final int count;
@@ -55,54 +56,28 @@ class ClosedReportsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ts = ThemeService.instance;
-    final unselected = ts.isDark ? const Color(0xFF94A3B8) : Colors.grey.shade600;
     return Row(
       children: [
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final tab in ClosedReportsTabs.tabs) ...[
-                  InkWell(
-                    onTap: () => onSelect(tab),
-                    borderRadius: BorderRadius.circular(6),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: tab == selected
-                            ? ClosedReportsTabs.colorOf(tab).withValues(alpha: ts.isDark ? 0.3 : 0.16)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(ClosedReportsTabs.iconOf(tab),
-                              size: 13, color: tab == selected ? ClosedReportsTabs.textOf(tab) : unselected),
-                          const SizedBox(width: 4),
-                          Text(
-                            tab,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: tab == selected ? ClosedReportsTabs.textOf(tab) : unselected,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                ],
-              ],
-            ),
+        SizedBox(
+          width: 170,
+          child: ResqSelect<String>(
+            value: selected,
+            height: 34,
+            compact: true,
+            onChanged: (v) {
+              if (v != null) onSelect(v);
+            },
+            options: [
+              for (final tab in ClosedReportsTabs.tabs)
+                ResqOption(tab, tab, icon: ClosedReportsTabs.iconOf(tab), color: ClosedReportsTabs.colorOf(tab)),
+            ],
           ),
         ),
+        const Spacer(),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
-            color: ClosedReportsTabs.colorOf(selected).withValues(alpha: ts.isDark ? 0.3 : 0.14),
+            color: ClosedReportsTabs.colorOf(selected).withValues(alpha: ThemeService.instance.isDark ? 0.3 : 0.14),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(

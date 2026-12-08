@@ -64,9 +64,9 @@ class StaffNotificationsPanel extends StatefulWidget {
 
 class _StaffNotificationsPanelState extends State<StaffNotificationsPanel> {
   static const _orange = StaffNotificationsPanel._orange;
-  static const _step = 15; // shown per "Show more"
+  static const _perPage = 10;
   String _filter = 'All';
-  int _limit = _step;
+  int _page = 1;
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +88,8 @@ class _StaffNotificationsPanelState extends State<StaffNotificationsPanel> {
         : _filter == 'Unread'
             ? notifications.where(StaffNotificationsPanel._unread).toList()
             : notifications.where((n) => StaffNotificationsPanel._kind(n) == _filter).toList();
-    final shown = filtered.take(_limit).toList();
+    if (_page > pageCount(filtered.length, _perPage)) _page = pageCount(filtered.length, _perPage);
+    final shown = pageOf(filtered, _page, _perPage);
 
     final ts = ThemeService.instance;
     final textDark = ts.textPrimary;
@@ -132,30 +133,30 @@ class _StaffNotificationsPanelState extends State<StaffNotificationsPanel> {
                     ],
                   ),
                 ),
-                if (unreadCount > 0)
-                  TextButton(
-                    onPressed: widget.onMarkAllRead,
-                    child: const Text('Mark all read',
-                        style: TextStyle(color: _orange, fontWeight: FontWeight.w600, fontSize: 12)),
-                  ),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: border),
-          if (notifications.isNotEmpty && options.length > 2)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-              child: CountChips(
+                // Filter in line with the title
+                if (notifications.isNotEmpty && options.length > 2)
+                  SizedBox(width: 120, child: CountChips(
                 options: options,
                 selected: _filter,
                 countOf: countOf,
                 colorOf: (o) => o == 'All' || o == 'Unread' ? _orange : StaffNotificationsPanel._lookOfKind(o),
                 onSelect: (o) => setState(() {
                   _filter = o;
-                  _limit = _step;
+                  _page = 1;
                 }),
-              ),
+              )),
+                // Icon button, so the title, filter and action fit on one line
+                if (unreadCount > 0)
+                  IconButton(
+                    tooltip: 'Mark all read',
+                    onPressed: widget.onMarkAllRead,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.done_all_rounded, size: 20, color: _orange),
+                  ),
+              ],
             ),
+          ),
+          Divider(height: 1, color: border),
           Expanded(
             child: notifications.isEmpty
                 ? Column(
@@ -176,17 +177,9 @@ class _StaffNotificationsPanelState extends State<StaffNotificationsPanel> {
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.all(12),
-                    itemCount: shown.length + (filtered.length > shown.length ? 1 : 0),
+                    itemCount: shown.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, i) {
-                      if (i == shown.length) {
-                        // Older ones load in steps so the dropdown stays quick
-                        return TextButton(
-                          onPressed: () => setState(() => _limit += _step),
-                          child: Text('Show more (${filtered.length - shown.length} older)',
-                              style: const TextStyle(color: _orange, fontWeight: FontWeight.w600, fontSize: 12)),
-                        );
-                      }
                       final n = shown[i];
                       final unread = StaffNotificationsPanel._unread(n);
                       final raw = n['timestamp'];
@@ -249,6 +242,13 @@ class _StaffNotificationsPanelState extends State<StaffNotificationsPanel> {
                       );
                     },
                   ),
+          ),
+          PageBar(
+            page: _page,
+            total: filtered.length,
+            pageSize: _perPage,
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            onPage: (p) => setState(() => _page = p),
           ),
         ],
       ),

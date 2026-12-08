@@ -20,6 +20,7 @@ import '../shared/tab_activity.dart';
 import '../shared/display_settings.dart';
 import '../shared/resq_toast.dart';
 import '../shared/session_timeout_guard.dart';
+import '../shared/incoming_report_queue.dart';
 
 class SuperAdminShell extends StatefulWidget {
   final bool isSuperAdmin;
@@ -270,7 +271,13 @@ class _SuperAdminShellState extends State<SuperAdminShell> {
         // The same auto-logout (with its 1-minute warning) as the agency admins
         return SessionTimeoutGuard(
           userId: _effectiveUserId,
-          child: Scaffold(
+          // General Emergencies pop up for the EOC to assign
+          child: IncomingReportQueue(
+            eoc: true,
+            department: 'EOC',
+            adminId: _effectiveUserId,
+            staffName: _currentAdminName,
+            child: Scaffold(
             resizeToAvoidBottomInset: false, // keyboard covers the screen instead of pushing it up
             backgroundColor: ts.pageBackground,
             body: Row(
@@ -397,6 +404,7 @@ class _SuperAdminShellState extends State<SuperAdminShell> {
                 ),
               ],
             ),
+          ),
           ),
         );
       },

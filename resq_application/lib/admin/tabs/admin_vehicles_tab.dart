@@ -959,7 +959,6 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                   ),
           ),
           PageBar(
-            compact: true,
             padding: const EdgeInsets.only(top: 4),
             page: _closedPage,
             total: list.length,
@@ -2054,6 +2053,20 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                   color: ts.textPrimary,
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: SizedBox(width: 150, child: CountChips(
+            options: const ['All', 'Available', 'En Route', 'Arrived', 'Offline'],
+            selected: _unitFilter,
+            countOf: countOf,
+            colorOf: (o) => o == 'All' ? AppColors.brand : statusColorOf(o),
+            onSelect: (o) => setState(() => _unitFilter = o),
+          )),
+                ),
+              ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -2070,15 +2083,6 @@ class _AdminVehiclesTabState extends State<AdminVehiclesTab> {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 10),
-          // Status chips: dispatchers mostly want "Available"
-          CountChips(
-            options: const ['All', 'Available', 'En Route', 'Arrived', 'Offline'],
-            selected: _unitFilter,
-            countOf: countOf,
-            colorOf: (o) => o == 'All' ? AppColors.brand : statusColorOf(o),
-            onSelect: (o) => setState(() => _unitFilter = o),
           ),
           const SizedBox(height: 10),
 

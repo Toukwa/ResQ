@@ -39,7 +39,6 @@ class AdminIncidentsTab extends StatefulWidget {
 class _AdminIncidentsTabState extends State<AdminIncidentsTab> {
   // Filters
   String _selectedStatus = "All";
-  String _deptFilter = "All"; // BFP / PNP / CDRRMO
   int _page = 1;
   static const _perPage = 12;
 
@@ -64,7 +63,6 @@ class _AdminIncidentsTabState extends State<AdminIncidentsTab> {
   // Hover States
   int? _hoveredIncomingIndex;
   int? _hoveredIncidentIndex;
-  int? _hoveredFilterIndex;
 
   @override
   void initState() {
@@ -168,7 +166,6 @@ class _AdminIncidentsTabState extends State<AdminIncidentsTab> {
 
     return _databaseRecords.where((incident) {
       if (_selectedStatus != "All" && reportStatusLabel(incident.reqStatus) != _selectedStatus) return false;
-      if (_deptFilter != "All" && !incident.involvedDepartments.contains(_deptFilter)) return false;
 
       if (query.isNotEmpty) {
         final matchesTitle = incident.incType.toLowerCase().contains(query);
@@ -304,46 +301,22 @@ class _AdminIncidentsTabState extends State<AdminIncidentsTab> {
                 ),
 
                 // ==========================================
-                // STATUS FILTER TABS BAR
+                // FILTERS: status dropdowns
                 // ==========================================
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-                  alignment: Alignment.centerLeft,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildStatusPill("All", _countStatus("All"), 0),
-                        _buildStatusPill("Pending", _countStatus("Pending"), 1),
-                        _buildStatusPill("Accepted", _countStatus("Accepted"), 2),
-                        _buildStatusPill("En Route", _countStatus("En Route"), 3),
-                        _buildStatusPill("Arrived", _countStatus("Arrived"), 4),
-                        _buildStatusPill("Completed", _countStatus("Completed"), 5),
-                        _buildStatusPill("Declined", _countStatus("Declined"), 6),
-                        _buildStatusPill("Invalid", _countStatus("Invalid"), 7),
-                      ],
-                    ),
-                  ),
-                ),
-                // Department filter: which agency the incident involves
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   child: Row(
                     children: [
-                      Icon(Icons.apartment_rounded, size: 15, color: textGrey),
-                      const SizedBox(width: 6),
-                      Text("Department", style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textGrey)),
-                      const SizedBox(width: 10),
-                      Expanded(
+                      SizedBox(
+                        width: 220,
                         child: CountChips(
-                          options: const ["All", "BFP", "PNP", "CDRRMO"],
-                          selected: _deptFilter,
-                          countOf: (d) => d == "All"
-                              ? _databaseRecords.length
-                              : _databaseRecords.where((r) => r.involvedDepartments.contains(d)).length,
-                          colorOf: (d) => d == "All" ? AppColors.brand : agencySymbol(d).color,
-                          onSelect: (d) => setState(() {
-                            _deptFilter = d;
+                          options: const ["All", "Pending", "Accepted", "En Route", "Arrived", "Completed", "Declined", "Invalid"],
+                          selected: _selectedStatus,
+                          countOf: _countStatus,
+                          icon: Icons.flag_rounded,
+                          colorOf: (s) => s == "All" ? AppColors.brand : statusColor(s),
+                          onSelect: (s) => setState(() {
+                            _selectedStatus = s;
                             _page = 1;
                           }),
                         ),
@@ -470,77 +443,6 @@ class _AdminIncidentsTabState extends State<AdminIncidentsTab> {
                 ],
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatusPill(String label, int count, int index) {
-    final isSelected = _selectedStatus == label;
-    final isHovered = _hoveredFilterIndex == index;
-    final ts = ThemeService.instance;
-
-    return Padding(
-      padding: const EdgeInsets.only(right: 8.0),
-      child: MouseRegion(
-        onEnter: (_) => setState(() => _hoveredFilterIndex = index),
-        onExit: (_) => setState(() => _hoveredFilterIndex = null),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          transform: Matrix4.translationValues(0, isHovered ? -2.0 : 0.0, 0),
-          child: InkWell(
-            onTap: () => setState(() {
-              _selectedStatus = label;
-              _page = 1;
-            }),
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? (ts.isDark ? const Color(0xFF431407) : const Color(0xFFFFEDD5))
-                    : (isHovered
-                          ? (ts.isDark ? const Color(0xFF334155) : ThemeService.instance.borderColor)
-                          : (ts.isDark ? const Color(0xFF1E293B) : ThemeService.instance.hoverColor)),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isSelected ? AppColors.brand : (ts.isDark ? const Color(0xFF334155) : Colors.transparent),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                      color: isSelected
-                          ? AppColors.brand
-                          : (ts.isDark ? const Color(0xFF94A3B8) : ThemeService.instance.textSecondary),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.brand
-                          : (ts.isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      "$count",
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: isSelected ? Colors.white : (ts.isDark ? const Color(0xFF94A3B8) : Colors.white),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       ),

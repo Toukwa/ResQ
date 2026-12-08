@@ -10,7 +10,10 @@ class ResqOption<T> {
   final String label;
   final IconData? icon;
   final Color? color;
-  const ResqOption(this.value, this.label, {this.icon, this.color});
+
+  /// How many items this choice matches (filters); shown as a small badge.
+  final int? count;
+  const ResqOption(this.value, this.label, {this.icon, this.color, this.count});
 }
 
 /// The app's dropdown, for filters and form fields alike: a rounded field with an
@@ -29,6 +32,9 @@ class ResqSelect<T> extends StatelessWidget {
   final double height;
   final bool compact; // smaller text and padding (e.g. birthdate parts, toolbar filters)
 
+  /// Count for the "all" choice, when options carry counts.
+  final int? allCount;
+
   const ResqSelect({
     super.key,
     required this.value,
@@ -40,6 +46,7 @@ class ResqSelect<T> extends StatelessWidget {
     this.enabled = true,
     this.height = 44,
     this.compact = false,
+    this.allCount,
   });
 
   ResqOption<T>? get _current {
@@ -95,6 +102,11 @@ class ResqSelect<T> extends StatelessWidget {
               ),
             ),
           ),
+          if ((current == null ? allCount : current.count) != null) ...[
+            const SizedBox(width: 6),
+            _countBadge(ts, (current == null ? allCount : current.count)!, current != null ? accent : ts.textMuted),
+          ],
+          const SizedBox(width: 2),
           Icon(Icons.unfold_more_rounded, size: 18, color: ts.textMuted),
         ]),
       ),
@@ -115,17 +127,24 @@ class ResqSelect<T> extends StatelessWidget {
         onSelected: (c) => onChanged(c.value),
         itemBuilder: (_) => [
           if (allLabel != null) ...[
-            _item(ts, null, allLabel!, Icons.all_inclusive_rounded, ts.textSecondary, value == null),
+            _item(ts, null, allLabel!, Icons.all_inclusive_rounded, ts.textSecondary, value == null, allCount),
             const PopupMenuDivider(height: 6),
           ],
-          for (final o in options) _item(ts, o.value, o.label, o.icon, o.color ?? _orange, o.value == value),
+          for (final o in options) _item(ts, o.value, o.label, o.icon, o.color ?? _orange, o.value == value, o.count),
         ],
         child: field,
       );
     });
   }
 
-  PopupMenuItem<_Choice<T>> _item(ThemeService ts, T? v, String label, IconData? leading, Color color, bool selected) =>
+  static Widget _countBadge(ThemeService ts, int count, Color color) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
+        child: Text('$count', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: color)),
+      );
+
+  PopupMenuItem<_Choice<T>> _item(ThemeService ts, T? v, String label, IconData? leading, Color color, bool selected,
+          [int? count]) =>
       PopupMenuItem<_Choice<T>>(
         value: _Choice(v),
         height: 40,
@@ -160,7 +179,11 @@ class ResqSelect<T> extends StatelessWidget {
                 ),
               ),
             ),
-            if (selected) Icon(Icons.check_rounded, size: 16, color: color),
+            if (count != null) ...[
+              const SizedBox(width: 6),
+              _countBadge(ts, count, selected ? color : ts.textMuted),
+            ],
+            if (selected) ...[const SizedBox(width: 6), Icon(Icons.check_rounded, size: 16, color: color)],
           ]),
         ),
       );

@@ -201,15 +201,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             ..._charts(report)
                           else ...[
                             const SizedBox(height: 16),
-                            // Pick one table to focus on; counts show where the data is
-                            CountChips(
-                              options: ['All tables', for (final t in report.all) t.title],
-                              selected: report.all.any((t) => t.title == _tableFilter) ? _tableFilter : 'All tables',
-                              countOf: (o) => o == 'All tables'
-                                  ? report.all.length
-                                  : report.all.firstWhere((t) => t.title == o).rows.length,
-                              onSelect: (o) => setState(() => _tableFilter = o),
-                            ),
                             for (final t in report.all)
                               if (_tableFilter == 'All tables' || _tableFilter == t.title ||
                                   !report.all.any((x) => x.title == _tableFilter))
@@ -271,6 +262,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ],
         ),
         _viewToggle(ts),
+        // Table view: pick one table to focus on (counts show where the data is)
+        if (!_graphs && report != null)
+          SizedBox(width: 220, child: CountChips(
+            options: ['All tables', for (final t in report.all) t.title],
+            selected: report.all.any((t) => t.title == _tableFilter) ? _tableFilter : 'All tables',
+            countOf: (o) => o == 'All tables'
+                ? report.all.length
+                : report.all.firstWhere((t) => t.title == o).rows.length,
+            onSelect: (o) => setState(() => _tableFilter = o),
+          )),
         IconButton.outlined(
           tooltip: 'Refresh',
           onPressed: _loading ? null : _load,

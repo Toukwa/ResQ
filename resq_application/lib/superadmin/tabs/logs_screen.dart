@@ -2,6 +2,7 @@ import '../../shared/resq_loader.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../../shared/list_paging.dart';
 import '../../shared/log_details.dart';
 import '../../shared/resq_dropdown.dart';
 import '../../shared/resq_date_picker.dart';
@@ -625,14 +626,6 @@ class _LogsScreenState extends State<LogsScreen> {
     return filtered.sublist(startIndex, endIndex.clamp(0, filtered.length));
   }
   
-  int get _totalPages {
-    if (!_hasActiveFilters) {
-      return 1;
-    }
-    final total = (_filteredEvents.length / _itemsPerPage).ceil();
-    return total < 1 ? 1 : total;
-  }
-  
   List<String> get _availableActions {
     // Only actions that actually appear in the log
     final actions = <String>{};
@@ -792,7 +785,9 @@ class _LogsScreenState extends State<LogsScreen> {
 
   Widget _buildEventTypeCard() {
     final ts = ThemeService.instance;
-
+    // Counts follow the date range, search and other filters, like the list does
+    final base = _filterEvents(byCategory: false);
+    int countOf(Map item) => item['key'] == null ? base.length : base.where((e) => e['category'] == item['key']).length;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       padding: const EdgeInsets.all(16),
@@ -801,92 +796,43 @@ class _LogsScreenState extends State<LogsScreen> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: ts.borderColor),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(Icons.filter_alt_outlined, size: 12, color: ts.textSecondary),
-              const SizedBox(width: 4),
-              Text(
-                "ENTITY CATEGORIES",
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: ts.textSecondary,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ],
+          Icon(Icons.filter_alt_outlined, size: 12, color: ts.textSecondary),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              "CATEGORY",
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ts.textSecondary, letterSpacing: 0.5),
+            ),
           ),
-          const SizedBox(height: 12),
-          _filters.isEmpty
-              ? Center(
-                  child: Text("No Categories Available", style: TextStyle(fontSize: 12, color: ts.textSecondary)),
-                )
-              : Column(
-                  children: List.generate(_filters.length, (index) {
-                    final item = _filters[index];
-                    final isSelected = _selectedFilterIndex == index;
-                    // Counts follow the date range, search and other filters, like the list does
-                    final base = _filterEvents(byCategory: false);
-                    final count =
-                        item['key'] == null ? base.length : base.where((e) => e['category'] == item['key']).length;
-                    // Hide empty kinds (keep "All Events" and the selected one)
-                    if (count == 0 && index != 0 && !isSelected) return const SizedBox.shrink();
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 4.0),
-                      child: InkWell(
-                        onTap: () {
-                          setState(() {
-                            _selectedFilterIndex = index;
-                            _currentPage = 1;
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(10),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? (ts.isDark ? const Color(0xFF7C2D12) : const Color(0xFFFFF7ED))
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                item['label'],
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                  color: isSelected ? AppColors.brand : (ts.isDark ? const Color(0xFFE2E8F0) : ts.textPrimary),
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: isSelected ? AppColors.brand : (ts.isDark ? const Color(0xFF334155) : ThemeService.instance.hoverColor),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  "$count",
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: isSelected ? Colors.white : (ts.isDark ? Colors.white : ts.textSecondary),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
+          SizedBox(
+            width: 160,
+            child: _filters.isEmpty
+                ? Text("No categories", style: TextStyle(fontSize: 12, color: ts.textSecondary))
+                : ResqSelect<int>(
+                    value: _selectedFilterIndex,
+                    height: 38,
+                    compact: true,
+                    onChanged: (i) {
+                      if (i != null) {
+                        setState(() {
+                          _selectedFilterIndex = i;
+                          _currentPage = 1;
+                        });
+                      }
+                    },
+                    options: [
+                      for (var i = 0; i < _filters.length; i++)
+                        // Hide empty kinds (keep "All Events" and the selected one)
+                        if (i == 0 || i == _selectedFilterIndex || countOf(_filters[i]) > 0)
+                          ResqOption(i, '${_filters[i]['label']}',
+                              count: countOf(_filters[i]),
+                              icon: i == 0 ? Icons.all_inclusive_rounded : null,
+                              color: AppColors.brand),
+                    ],
+                  ),
+          ),
         ],
       ),
     );
@@ -1126,20 +1072,7 @@ class _LogsScreenState extends State<LogsScreen> {
                 children: [
                   Text("${filteredEvents.length} events logged", style: TextStyle(fontSize: 12, color: ts.textSecondary)),
                   
-                  if (_hasActiveFilters && filteredEvents.isNotEmpty) ...[
-                    const SizedBox(width: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: ts.inputBackground,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        "Page $_currentPage of $_totalPages",
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ts.textSecondary),
-                      ),
-                    ),
-                  ],
+                  
                 ],
               ),
             ],
@@ -1288,128 +1221,12 @@ class _LogsScreenState extends State<LogsScreen> {
     );
   }
 
-  Widget _buildPaginationControls() {
-    final ts = ThemeService.instance;
-
-    return Column(
-      children: [
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: ts.inputBackground,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: ts.borderColor),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              InkWell(
-                onTap: _currentPage > 1
-                    ? () {
-                        setState(() {
-                          _currentPage--;
-                          _scrollController.animateTo(0, duration: const Duration(milliseconds: 200), curve: Curves.easeInOut);
-                        });
-                      }
-                    : null,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: _currentPage > 1 ? AppColors.brand : ts.borderColor,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.chevron_left, size: 16, color: _currentPage > 1 ? Colors.white : ts.textSecondary),
-                      const SizedBox(width: 4),
-                      Text("Previous", style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _currentPage > 1 ? Colors.white : ts.textSecondary)),
-                    ],
-                  ),
-                ),
-              ),
-              
-              Row(
-                children: List.generate(_totalPages.clamp(1, 10), (index) {
-                  final pageNumber = index + 1;
-                  final isCurrentPage = pageNumber == _currentPage;
-
-                  if (pageNumber == 1 || 
-                      pageNumber == _totalPages || 
-                      (pageNumber >= _currentPage - 1 && pageNumber <= _currentPage + 1)) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: InkWell(
-                        onTap: () {
-                          setState(() {
-                            _currentPage = pageNumber;
-                            _scrollController.animateTo(0, duration: const Duration(milliseconds: 200), curve: Curves.easeInOut);
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(6),
-                        child: Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: isCurrentPage ? AppColors.brand : ts.cardBackground,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: isCurrentPage ? AppColors.brand : ts.borderColor),
-                          ),
-                          child: Center(
-                            child: Text(
-                              "$pageNumber",
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: isCurrentPage ? Colors.white : ts.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  } else if (pageNumber == _currentPage - 2 || pageNumber == _currentPage + 2) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Text("...", style: TextStyle(fontSize: 12, color: ts.textSecondary)),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }),
-              ),
-              
-              InkWell(
-                onTap: _currentPage < _totalPages
-                    ? () {
-                        setState(() {
-                          _currentPage++;
-                          _scrollController.animateTo(0, duration: const Duration(milliseconds: 200), curve: Curves.easeInOut);
-                        });
-                      }
-                    : null,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: _currentPage < _totalPages ? AppColors.brand : ts.borderColor,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      Text("Next", style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _currentPage < _totalPages ? Colors.white : ts.textSecondary)),
-                      const SizedBox(width: 4),
-                      Icon(Icons.chevron_right, size: 16, color: _currentPage < _totalPages ? Colors.white : ts.textSecondary),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
+  Widget _buildPaginationControls() => PageBar(
+        page: _currentPage,
+        total: _filteredEvents.length,
+        pageSize: _itemsPerPage,
+        padding: const EdgeInsets.only(top: 10),
+        onPage: (p) => setState(() => _currentPage = p),
+      );
 
 }

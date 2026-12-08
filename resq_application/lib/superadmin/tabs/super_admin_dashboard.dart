@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../shared/resq_dropdown.dart';
+import '../../shared/list_paging.dart';
 import '../../shared/incident_details_dialog.dart';
 import '../../shared/map_pin.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -54,6 +55,9 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
   // Tab State Management
   int _selectedTabIndex = 0;
   IncidentQueueFilter _selectedQueueFilter = IncidentQueueFilter.all;
+  String _deptFilter = 'All'; // BFP / PNP / CDRRMO
+  int _incidentPage = 1;
+  static const _incidentsPerPage = 8;
   String _selectedUnitFilter = 'all';
 
   List<dynamic> _unfilteredIncidentQueueList = [];
@@ -370,6 +374,7 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
 
     sortedList = sortedList
         .where((incident) => queueFilterMatches(_selectedQueueFilter.name, incident['status'] ?? incident['reqStatus']))
+        .where((incident) => _deptFilter == 'All' || IncidentData.isForDepartment(incident, _deptFilter))
         .toList();
 
     sortedList.sort((a, b) => (b['id'] ?? 0).compareTo(a['id'] ?? 0));
@@ -802,9 +807,12 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
                                                 color: ts.textPrimary,
                                               ),
                                             ),
-                                            const Spacer(),
-                                            _buildCustomDropdown(),
+                                            const SizedBox(width: 12),
+                                            // Filters between the title and the refresh button
+                                            Expanded(child: _buildCustomDropdown()),
                                             const SizedBox(width: 8),
+                                            Expanded(child: _buildDepartmentDropdown()),
+                                            const SizedBox(width: 4),
                                             InkWell(
                                               onTap: _fetchDatabaseData,
                                               borderRadius: BorderRadius.circular(6),
@@ -821,13 +829,28 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
                                         ),
                                       ),
                                       Expanded(
-                                        child: ListView.separated(
-                                          padding: const EdgeInsets.all(16),
-                                          itemCount: _displayedIncidentQueueList.length,
-                                          separatorBuilder: (_, _) => const SizedBox(height: 12),
-                                          itemBuilder: (context, index) =>
-                                              _buildIncidentItemWidget(_displayedIncidentQueueList[index], brandOrange),
-                                        ),
+                                        child: _displayedIncidentQueueList.isEmpty
+                                            ? Center(
+                                                child: Text('No matching incidents.',
+                                                    style: TextStyle(fontSize: 13, color: ts.textSecondary)),
+                                              )
+                                            : Builder(builder: (context) {
+                                                final page = _pagedIncidents;
+                                                return ListView.separated(
+                                                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                                                  itemCount: page.length,
+                                                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                                                  itemBuilder: (context, index) =>
+                                                      _buildIncidentItemWidget(page[index], brandOrange),
+                                                );
+                                              }),
+                                      ),
+                                      PageBar(
+                                        page: _incidentPage,
+                                        total: _displayedIncidentQueueList.length,
+                                        pageSize: _incidentsPerPage,
+                                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                                        onPage: (p) => setState(() => _incidentPage = p),
                                       ),
                                     ],
                                   ),
@@ -950,10 +973,22 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
                 ),
               ),
               const Spacer(),
-              _buildUnitFilterChip('all', 'All'),
-              _buildUnitFilterChip('pnp', 'PNP'),
-              _buildUnitFilterChip('bfp', 'BFP'),
-              _buildUnitFilterChip('cdrrmo', 'CDRRMO'),
+              SizedBox(
+                width: 160,
+                child: ResqSelect<String>(
+                  value: _selectedUnitFilter,
+                  height: 36,
+                  compact: true,
+                  onChanged: (v) {
+                    if (v != null) setState(() => _selectedUnitFilter = v);
+                  },
+                  options: [
+                    const ResqOption('all', 'All', icon: Icons.all_inclusive_rounded, color: AppColors.brand),
+                    for (final a in const ['PNP', 'BFP', 'CDRRMO'])
+                      ResqOption(a.toLowerCase(), a, icon: agencySymbol(a).icon, color: agencySymbol(a).color),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -972,33 +1007,6 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
                 ),
         ),
       ],
-    );
-  }
-
-  Widget _buildUnitFilterChip(String key, String label) {
-    final ts = ThemeService.instance;
-    final isSelected = _selectedUnitFilter == key;
-    final color = key == 'all' ? AppColors.brand : agencySymbol(label).color;
-    return Padding(
-      padding: const EdgeInsets.only(left: 4),
-      child: Material(
-        color: isSelected ? color.withValues(alpha: 0.14) : Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: () => setState(() => _selectedUnitFilter = key),
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: isSelected ? color : ts.borderColor),
-            ),
-            child: Text(label,
-                style: TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w800, color: isSelected ? color : ts.textSecondary)),
-          ),
-        ),
-      ),
     );
   }
 
@@ -1491,8 +1499,34 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
     }
   }
 
+  /// This page of the incident list; snaps back when filters shorten it.
+  List<dynamic> get _pagedIncidents {
+    final all = _displayedIncidentQueueList;
+    final pages = pageCount(all.length, _incidentsPerPage);
+    if (_incidentPage > pages) _incidentPage = pages;
+    return pageOf(all, _incidentPage, _incidentsPerPage);
+  }
+
+  Widget _buildDepartmentDropdown() => ResqSelect<String>(
+        value: _deptFilter,
+        height: 36,
+        compact: true,
+        onChanged: (v) {
+          if (v == null) return;
+          setState(() {
+            _deptFilter = v;
+            _incidentPage = 1;
+            _applySearchFilter();
+          });
+        },
+        options: [
+          const ResqOption('All', 'All', icon: Icons.apartment_rounded, color: AppColors.brand),
+          for (final d in const ['BFP', 'PNP', 'CDRRMO'])
+            ResqOption(d, d, icon: agencySymbol(d).icon, color: agencySymbol(d).color),
+        ],
+      );
+
   Widget _buildCustomDropdown() => SizedBox(
-        width: 150,
         child: ResqSelect<IncidentQueueFilter>(
           value: _selectedQueueFilter,
           height: 36,
@@ -1501,6 +1535,7 @@ class _OverviewDashboardScreenState extends State<OverviewDashboardScreen> {
             if (v == null) return;
             setState(() {
               _selectedQueueFilter = v;
+              _incidentPage = 1;
               _applySearchFilter();
             });
           },

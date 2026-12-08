@@ -646,7 +646,7 @@ class IncidentData {
         final ds = '${d['status']}'.toLowerCase();
         if (ds == 'completed' || ds == 'cancelled' || ds == 'arrived') continue;
         await Rtdb.update('dispatches/${d['Disp_ID']}', {'status': 'Arrived', 'Arrived_timeStamp': _nowIso()});
-        await Rtdb.update('vehicles/${d['Vehicle_ID']}', {'status': 'Arrived'});
+        await _setUnitStatus(d['Vehicle_ID'], 'Arrived');
       }
     }
 
@@ -670,10 +670,17 @@ class IncidentData {
         'status': completed ? 'Completed' : 'Cancelled',
         if (d['Completed_timeStamp'] == null) 'Completed_timeStamp': _nowIso(),
       });
-      await Rtdb.update('vehicles/${d['Vehicle_ID']}', {'status': 'Available'});
+      await _setUnitStatus(d['Vehicle_ID'], 'Available');
       final vehicle = await Rtdb.get('vehicles/${d['Vehicle_ID']}');
       await _setCitizenAccess(d['citizenUid'], vehicle, d['Vehicle_ID'], false);
     }
+  }
+
+  /// Sets a dispatched unit's status, unless the vehicle was deleted meanwhile:
+  /// writing to a missing vehicle would leave a broken "Unit #null" record behind.
+  static Future<void> _setUnitStatus(dynamic vehicleId, String status) async {
+    if (vehicleId == null || await Rtdb.get('vehicles/$vehicleId/vehicle_ID') == null) return;
+    await Rtdb.update('vehicles/$vehicleId', {'status': status});
   }
 
   /// Whether [vehicleId] is still on a report (a dispatch not yet completed or cancelled).

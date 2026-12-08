@@ -170,6 +170,18 @@ class _AlertsSheet extends StatelessWidget {
                           ],
                         ),
                       ),
+                      // Filter in line with the title
+                      if (reportIds.length > 1) ...[
+                        SizedBox(width: 130, child: CountChips(
+                      options: ['All', for (final id in reportIds) 'Report #$id'],
+                      selected: filter == null ? 'All' : 'Report #$filter',
+                      countOf: (o) => o == 'All'
+                          ? allAlerts.length
+                          : allAlerts.where((a) => 'Report #${a.reqId}' == o).length,
+                      onSelect: (o) => _reportFilter.value = o == 'All' ? null : int.tryParse(o.substring(8)),
+                    )),
+                        const SizedBox(width: 4),
+                      ],
                       if (allAlerts.isNotEmpty)
                         TextButton(
                           onPressed: ReportStatusNotifier.clearAll,
@@ -197,18 +209,6 @@ class _AlertsSheet extends StatelessWidget {
                   ),
                 ),
                 // Citizens with more than one report can narrow to one report's updates
-                if (reportIds.length > 1)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                    child: CountChips(
-                      options: ['All', for (final id in reportIds) 'Report #$id'],
-                      selected: filter == null ? 'All' : 'Report #$filter',
-                      countOf: (o) => o == 'All'
-                          ? allAlerts.length
-                          : allAlerts.where((a) => 'Report #${a.reqId}' == o).length,
-                      onSelect: (o) => _reportFilter.value = o == 'All' ? null : int.tryParse(o.substring(8)),
-                    ),
-                  ),
                 Expanded(
                   child: alerts.isEmpty
                       ? ListView(

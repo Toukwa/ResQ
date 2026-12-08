@@ -495,8 +495,6 @@ class _ManagementScreenState extends State<ManagementScreen> {
   // ==========================================
   Widget _buildFilterByAgencyCard() {
     final ts = ThemeService.instance;
-    final agencies = ['All', 'PNP', 'BFP', 'CDRRMO'];
-
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       padding: const EdgeInsets.all(16),
@@ -506,74 +504,31 @@ class _ManagementScreenState extends State<ManagementScreen> {
         border: Border.all(color: ts.borderColor),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            "FILTER BY AGENCY",
+          Row(
+            children: [
+              Expanded(child: Text(
+            "AGENCY",
             style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ts.textSecondary, letterSpacing: 0.5),
-          ),
-          const SizedBox(height: 12),
-          // Same list style as Filter by Role, with each agency's icon and colour
-          Column(
-            children: agencies.map((agency) {
-              final isSelected = _selectedAgency == agency;
-              final count = _getAgencyCount(agency);
-              final sym = agency == 'All' ? null : agencySymbol(normalizeAgency(agency));
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 4.0),
-                child: InkWell(
-                  onTap: () => setState(() => _selectedAgency = agency),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? (ts.isDark ? const Color(0xFF7C2D12) : const Color(0xFFFFF7ED))
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          sym?.icon ?? Icons.apps_rounded,
-                          size: 16,
-                          color: sym?.color ?? (isSelected ? AppColors.brand : ts.textSecondary),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            agency == 'All' ? 'All Agencies' : agency,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                              color: isSelected ? AppColors.brand : ts.textSecondary,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.brand
-                                : (ts.isDark ? const Color(0xFF374151) : ThemeService.instance.hoverColor),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            "$count",
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: isSelected ? Colors.white : ts.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
+          )),
+              const SizedBox(width: 8),
+              SizedBox(width: 150, child: ResqSelect<String>(
+            value: _selectedAgency,
+            height: 40,
+            compact: true,
+            onChanged: (v) {
+              if (v != null) setState(() => _selectedAgency = v);
+            },
+            options: [
+              for (final a in const ['All', 'PNP', 'BFP', 'CDRRMO'])
+                ResqOption(a, a == 'All' ? 'All Agencies' : a,
+                    count: _getAgencyCount(a),
+                    icon: a == 'All' ? Icons.all_inclusive_rounded : agencySymbol(normalizeAgency(a)).icon,
+                    color: a == 'All' ? AppColors.brand : agencySymbol(normalizeAgency(a)).color),
+            ],
+          )),
+            ],
           ),
         ],
       ),
@@ -585,8 +540,6 @@ class _ManagementScreenState extends State<ManagementScreen> {
   // ==========================================
   Widget _buildFilterByRoleCard() {
     final ts = ThemeService.instance;
-    final roles = ['All Roles', 'Superadmin', 'Admin', 'Citizen'];
-
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       padding: const EdgeInsets.all(16),
@@ -596,65 +549,36 @@ class _ManagementScreenState extends State<ManagementScreen> {
         border: Border.all(color: ts.borderColor),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            "FILTER BY ROLE",
+          Row(
+            children: [
+              Expanded(child: Text(
+            "ROLE",
             style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ts.textSecondary, letterSpacing: 0.5),
-          ),
-          const SizedBox(height: 12),
-          Column(
-            children: roles.map((role) {
-              final isSelected = _selectedRole == role;
-              final count = _getRoleCount(role);
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 4.0),
-                child: InkWell(
-                  onTap: () => setState(() => _selectedRole = role),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? (ts.isDark ? const Color(0xFF7C2D12) : const Color(0xFFFFF7ED))
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          role == 'Superadmin' ? 'Super Admin' : role,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                            color: isSelected ? AppColors.brand : ts.textSecondary,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.brand
-                                : (ts.isDark ? const Color(0xFF374151) : ThemeService.instance.hoverColor),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            "$count",
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: isSelected ? Colors.white : ts.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
+          )),
+              const SizedBox(width: 8),
+              SizedBox(width: 150, child: ResqSelect<String>(
+            value: _selectedRole,
+            height: 40,
+            compact: true,
+            onChanged: (v) {
+              if (v != null) setState(() => _selectedRole = v);
+            },
+            options: [
+              for (final r in const ['All Roles', 'Superadmin', 'Admin', 'Citizen'])
+                ResqOption(r, r == 'Superadmin' ? 'Super Admin' : r,
+                    count: _getRoleCount(r),
+                    icon: switch (r) {
+                      'Superadmin' => Icons.shield_rounded,
+                      'Admin' => Icons.admin_panel_settings_rounded,
+                      'Citizen' => Icons.person_rounded,
+                      _ => Icons.all_inclusive_rounded,
+                    },
+                    color: AppColors.brand),
+            ],
+          )),
+            ],
           ),
         ],
       ),

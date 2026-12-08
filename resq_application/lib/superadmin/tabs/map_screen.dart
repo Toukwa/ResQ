@@ -226,7 +226,7 @@ class _MapScreenState extends State<MapScreen> {
   List<dynamic> get _shownUnits =>
       _unitAgencyFilter == 'All' ? _vehicles : _vehicles.where((v) => unitMatchesFilter(v, _unitAgencyFilter)).toList();
 
-  /// A row of rounded filter pills; [count] shows how many match each choice.
+  /// Filter dropdown for a side panel; [count] shows how many match each choice.
   Widget _filterPills({
     required List<String> options,
     required String selected,
@@ -234,51 +234,15 @@ class _MapScreenState extends State<MapScreen> {
     required int Function(String) count,
     Color Function(String)? colorOf,
     IconData? Function(String)? iconOf,
-  }) {
-    final ts = ThemeService.instance;
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        for (final o in options)
-          Builder(
-            builder: (_) {
-              final on = o == selected;
-              final c = colorOf?.call(o) ?? AppColors.brand;
-              final icon = iconOf?.call(o);
-              return Material(
-                color: on ? c.withValues(alpha: 0.14) : Colors.transparent,
-                borderRadius: BorderRadius.circular(20),
-                child: InkWell(
-                  onTap: () => onSelect(o),
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: on ? c : ts.borderColor),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (icon != null) ...[
-                          Icon(icon, size: 12, color: on ? c : ts.textSecondary),
-                          const SizedBox(width: 4),
-                        ],
-                        Text(
-                          '$o ${count(o)}',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: on ? c : ts.textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-      ],
-    );
-  }
+  }) =>
+      CountChips(
+        options: options,
+        selected: selected,
+        onSelect: onSelect,
+        countOf: count,
+        colorOf: colorOf,
+        iconOf: iconOf,
+      );
 
   Map<String, dynamic> _getIncidentMarkerConfig(dynamic incident) => emergencyTypeStyle(incident);
 
@@ -565,6 +529,31 @@ class _MapScreenState extends State<MapScreen> {
                                                         color: ts.textPrimary,
                                                       ),
                                                     ),
+                                                    const SizedBox(width: 10),
+                                                    Expanded(
+                                                      child: Align(
+                                                        alignment: Alignment.centerRight,
+                                                        child: SizedBox(width: 140, child: _filterPills(
+                                                  options: _statusFilters,
+                                                  selected: _incidentStatusFilter,
+                                                  onSelect: (v) => setState(() {
+                                                    _incidentStatusFilter = v;
+                                                    _incidentPage = 1;
+                                                  }),
+                                                  count: (v) => v == 'All'
+                                                      ? _activeIncidents.length
+                                                      : _activeIncidents.where((i) => mapStatusKey(i) == v).length,
+                                                  colorOf: (s) => switch (s) {
+                                                    'Pending' => AppColors.warning,
+                                                    'Accepted' => const Color(0xFF0EA5E9),
+                                                    'En Route' => const Color(0xFF2563EB),
+                                                    'Arrived' => const Color(0xFF8B5CF6),
+                                                    _ => AppColors.brand,
+                                                  },
+                                                )),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
                                                     Container(
                                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                       decoration: BoxDecoration(
@@ -583,25 +572,6 @@ class _MapScreenState extends State<MapScreen> {
                                                       ),
                                                     ),
                                                   ],
-                                                ),
-                                                const SizedBox(height: 10),
-                                                _filterPills(
-                                                  options: _statusFilters,
-                                                  selected: _incidentStatusFilter,
-                                                  onSelect: (v) => setState(() {
-                                                    _incidentStatusFilter = v;
-                                                    _incidentPage = 1;
-                                                  }),
-                                                  count: (v) => v == 'All'
-                                                      ? _activeIncidents.length
-                                                      : _activeIncidents.where((i) => mapStatusKey(i) == v).length,
-                                                  colorOf: (s) => switch (s) {
-                                                    'Pending' => AppColors.warning,
-                                                    'Accepted' => const Color(0xFF0EA5E9),
-                                                    'En Route' => const Color(0xFF2563EB),
-                                                    'Arrived' => const Color(0xFF8B5CF6),
-                                                    _ => AppColors.brand,
-                                                  },
                                                 ),
                                                 const SizedBox(height: 12),
                                                 // Set height: the list scrolls inside instead of growing the panel
@@ -762,7 +732,6 @@ class _MapScreenState extends State<MapScreen> {
                                                   ),
                                                 ),
                                                 PageBar(
-                                                  compact: true,
                                                   padding: const EdgeInsets.only(top: 6),
                                                   page: _incidentPage,
                                                   total: _shownIncidents.length,
@@ -795,6 +764,26 @@ class _MapScreenState extends State<MapScreen> {
                                                         color: ts.textPrimary,
                                                       ),
                                                     ),
+                                                    const SizedBox(width: 10),
+                                                    Expanded(
+                                                      child: Align(
+                                                        alignment: Alignment.centerRight,
+                                                        child: SizedBox(width: 140, child: _filterPills(
+                                                  options: _agencyFilters,
+                                                  selected: _unitAgencyFilter,
+                                                  onSelect: (v) => setState(() {
+                                                    _unitAgencyFilter = v;
+                                                    _unitPage = 1;
+                                                  }),
+                                                  count: (v) => v == 'All'
+                                                      ? _vehicles.length
+                                                      : _vehicles.where((u) => unitMatchesFilter(u, v)).length,
+                                                  colorOf: (v) => v == 'All' ? AppColors.brand : _unitFilterColor(v),
+                                                  iconOf: (v) => v == 'All' ? null : _unitFilterIcon(v),
+                                                )),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
                                                     Container(
                                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                                       decoration: BoxDecoration(
@@ -811,20 +800,6 @@ class _MapScreenState extends State<MapScreen> {
                                                       ),
                                                     ),
                                                   ],
-                                                ),
-                                                const SizedBox(height: 10),
-                                                _filterPills(
-                                                  options: _agencyFilters,
-                                                  selected: _unitAgencyFilter,
-                                                  onSelect: (v) => setState(() {
-                                                    _unitAgencyFilter = v;
-                                                    _unitPage = 1;
-                                                  }),
-                                                  count: (v) => v == 'All'
-                                                      ? _vehicles.length
-                                                      : _vehicles.where((u) => unitMatchesFilter(u, v)).length,
-                                                  colorOf: (v) => v == 'All' ? AppColors.brand : _unitFilterColor(v),
-                                                  iconOf: (v) => v == 'All' ? null : _unitFilterIcon(v),
                                                 ),
                                                 const SizedBox(height: 12),
                                                 // Set height: the list scrolls inside instead of growing the panel
@@ -980,7 +955,6 @@ class _MapScreenState extends State<MapScreen> {
                                                   ),
                                                 ),
                                                 PageBar(
-                                                  compact: true,
                                                   padding: const EdgeInsets.only(top: 6),
                                                   page: _unitPage,
                                                   total: _shownUnits.length,

@@ -1,6 +1,7 @@
 import '../../shared/list_paging.dart';
 import '../../shared/resq_loader.dart';
 import '../../shared/incident_format.dart';
+import '../../services/incident_data.dart';
 import 'package:flutter/material.dart';
 import '../../shared/resq_dialog.dart';
 import '../../shared/resq_dropdown.dart';
@@ -565,8 +566,6 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
   // ==========================================
   Widget _buildFilterByAgencyCard() {
     final ts = ThemeService.instance;
-    final agencies = _agencyOptions;
-
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       padding: const EdgeInsets.all(16),
@@ -576,75 +575,31 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
         border: Border.all(color: ts.borderColor),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            "FILTER BY AGENCY",
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              color: ts.textSecondary,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: agencies.map((agency) {
-                final isSelected = _selectedAgency == agency;
-                final count = _getAgencyCount(agency);
-                return Padding(
-                  padding: const EdgeInsets.only(right: 4.0),
-                  child: InkWell(
-                    onTap: () => setState(() => _selectedAgency = agency),
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.brand
-                            : (ts.isDark ? const Color(0xFF374151) : ThemeService.instance.hoverColor),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            agency,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: isSelected ? Colors.white : ts.textSecondary,
-                            ),
-                          ),
-                          if (count > 0) ...[
-                            const SizedBox(width: 4),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? Colors.white.withValues(alpha: 0.3)
-                                    : ts.borderColor,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                count.toString(),
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: isSelected ? Colors.white : ts.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
+          Row(
+            children: [
+              Expanded(child: Text(
+            "AGENCY",
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ts.textSecondary, letterSpacing: 0.5),
+          )),
+              const SizedBox(width: 8),
+              SizedBox(width: 150, child: ResqSelect<String>(
+            value: _selectedAgency,
+            height: 40,
+            compact: true,
+            onChanged: (v) {
+              if (v != null) setState(() => _selectedAgency = v);
+            },
+            options: [
+              for (final a in _agencyOptions)
+                ResqOption(a, a == 'All' ? 'All Agencies' : a,
+                    count: _getAgencyCount(a),
+                    icon: a == 'All' ? Icons.all_inclusive_rounded : agencySymbol(IncidentData.normalizeDepartment(a)).icon,
+                    color: a == 'All' ? AppColors.brand : agencySymbol(IncidentData.normalizeDepartment(a)).color),
+            ],
+          )),
+            ],
           ),
         ],
       ),
@@ -656,8 +611,6 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
   // ==========================================
   Widget _buildFilterByStatusCard() {
     final ts = ThemeService.instance;
-    final statuses = ['All Statuses', 'Available', 'En Route', 'Arrived', 'Offline'];
-
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       padding: const EdgeInsets.all(16),
@@ -667,82 +620,31 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
         border: Border.all(color: ts.borderColor),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            "FILTER BY STATUS",
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              color: ts.textSecondary,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Column(
-            children: statuses.map((st) {
-              final isSelected = _selectedStatus == st;
-              final count = _getStatusCount(st);
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 4.0),
-                child: InkWell(
-                  onTap: () => setState(() => _selectedStatus = st),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? (ts.isDark ? const Color(0xFF7C2D12) : const Color(0xFFFFF7ED))
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            if (st != 'All Statuses')
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: _getStatusColor(st),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            if (st != 'All Statuses') const SizedBox(width: 8),
-                            Text(
-                              st,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                color: isSelected ? AppColors.brand : ts.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: isSelected ? AppColors.brand : (ts.isDark ? const Color(0xFF374151) : ThemeService.instance.hoverColor),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            "$count",
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: isSelected ? Colors.white : ts.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
+          Row(
+            children: [
+              Expanded(child: Text(
+            "STATUS",
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ts.textSecondary, letterSpacing: 0.5),
+          )),
+              const SizedBox(width: 8),
+              SizedBox(width: 150, child: ResqSelect<String>(
+            value: _selectedStatus,
+            height: 40,
+            compact: true,
+            onChanged: (v) {
+              if (v != null) setState(() => _selectedStatus = v);
+            },
+            options: [
+              for (final st in const ['All Statuses', 'Available', 'En Route', 'Arrived', 'Offline'])
+                ResqOption(st, st,
+                    count: _getStatusCount(st),
+                    icon: st == 'All Statuses' ? Icons.all_inclusive_rounded : null,
+                    color: st == 'All Statuses' ? AppColors.brand : _getStatusColor(st)),
+            ],
+          )),
+            ],
           ),
         ],
       ),

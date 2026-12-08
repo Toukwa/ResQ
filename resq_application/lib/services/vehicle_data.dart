@@ -94,7 +94,8 @@ class VehicleData {
     final depts = {for (final d in IncidentData.rows(results[1])) _int(d['dept_ID']): d};
     final trackers = (results[2] as Map?) ?? {};
 
-    final list = IncidentData.rows(results[0]).map((v) {
+    // A record without an id is a leftover of a deleted vehicle, not a unit
+    final list = IncidentData.rows(results[0]).where((v) => v['vehicle_ID'] != null).map((v) {
       final t = (trackers[v['trackerUid']] as Map?) ?? {};
       final offline = isTrackerOffline(t);
       return <String, dynamic>{
